@@ -35,6 +35,16 @@ export function detectDefaultLang(): Lang {
     // localStorage can be unavailable in hardened browsers
   }
   try {
+    // Admin can choose a site-wide default when the visitor has not picked a language yet.
+    const adminRaw = localStorage.getItem('shopp2p_admin_data_v1');
+    if (adminRaw) {
+      const preferred = JSON.parse(adminRaw)?.settings?.defaultLanguage;
+      if (preferred === 'th' || preferred === 'en') return preferred;
+    }
+  } catch {
+    // ignore malformed admin data
+  }
+  try {
     const locales = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
     const first = String(locales[0] || 'en').toLowerCase();
     return first.startsWith('th') ? 'th' : 'en';

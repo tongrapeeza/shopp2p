@@ -27,13 +27,16 @@ import {
 } from 'lucide-react';
 import LeadDetailModal from '../components/LeadDetailModal';
 import EmailModal from '../components/EmailModal';
-import { FOUND_DATE, leadCounts, leads, type Lead, type Verification } from '../data/leads';
+import { FOUND_DATE, leads, type Lead, type Verification } from '../data/leads';
 import { localizeLead } from '../data/leadsEn';
+import { useAdminData } from '../admin/AdminDataContext';
+import { LEAD_CATEGORY_MAP, LEAD_SUBCATEGORY_MAP, LEGACY_CATEGORY_ALIAS } from '../admin/defaultData';
 import { daysAgo, flagEmoji, formatDateEn, formatDateTh } from '../lib/format';
 import { useApp } from '../AppContext';
 import { useI18n } from '../i18n';
 
 type SortKey = 'score' | 'newest';
+type UiLead = Lead & { subcategoryId?: string; subcategoryLabel?: string };
 
 function VBadge({ lead, short = false }: { lead: Lead; short?: boolean }) {
   const { tx } = useI18n();
@@ -62,24 +65,49 @@ function VBadge({ lead, short = false }: { lead: Lead; short?: boolean }) {
 export default function BuyerLeads() {
   const { showToast, openRfq } = useApp();
   const { lang, tx } = useI18n();
+  const { categories, leadMeta } = useAdminData();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const localizedLeads = useMemo(() => leads.map((l) => localizeLead(l, lang)), [lang]);
-  const categoryOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    localizedLeads.forEach((l) => {
-      if (!map.has(l.category)) map.set(l.category, l.categoryLabel);
-    });
-    return Array.from(map, ([value, label]) => ({ value, label }));
-  }, [localizedLeads]);
+  const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const visibleLeads = useMemo<UiLead[]>(
+    () =>
+      leads
+        .filter((l) => !leadMeta[l.id]?.hidden)
+        .map((l) => {
+          const localized = localizeLead(l, lang);
+          const categoryId = LEAD_CATEGORY_MAP[l.category] || l.category;
+          const cat = categoryById.get(categoryId);
+          const subId = LEAD_SUBCATEGORY_MAP[l.id] || '';
+          const sub = cat?.subcategories.find((s) => s.id === subId);
+          return {
+            ...localized,
+            category: categoryId,
+            categoryLabel: cat ? (lang === 'th' ? cat.nameTh : cat.nameEn) : localized.categoryLabel,
+            subcategoryId: subId,
+            subcategoryLabel: sub ? (lang === 'th' ? sub.nameTh : sub.nameEn) : '',
+          };
+        }),
+    [lang, categoryById, leadMeta],
+  );
+
+  const categoryOptions = useMemo(
+    () =>
+      categories
+        .filter((c) => visibleLeads.some((l) => l.category === c.id))
+        .map((c) => ({ value: c.id, label: lang === 'th' ? c.nameTh : c.nameEn })),
+    [categories, visibleLeads, lang],
+  );
 
   const qParam = searchParams.get('q') || '';
-  const categoryParam = searchParams.get('category') || 'all';
+  const categoryParamRaw = searchParams.get('category') || 'all';
+  const categoryParam = categoryParamRaw === 'all' ? 'all' : LEGACY_CATEGORY_ALIAS[categoryParamRaw] || categoryParamRaw;
+  const subParam = searchParams.get('sub') || 'all';
   const leadParam = searchParams.get('lead');
 
   const [query, setQuery] = useState(qParam);
   const [verification, setVerification] = useState<'all' | Verification>('all');
   const [category, setCategory] = useState(categoryParam);
+  const [subcategory, setSubcategory] = useState(subParam);
   const [source, setSource] = useState<'all' | Lead['sourceName']>('all');
   const [sort, setSort] = useState<SortKey>('score');
   const [savedOnly, setSavedOnly] = useState(false);
@@ -112,12 +140,17 @@ export default function BuyerLeads() {
   }, [categoryParam]);
 
   useEffect(() => {
+    setSubcategory(subParam);
+  }, [subParam]);
+
+  useEffect(() => {
     if (!leadParam) return;
     const lead = leads.find((l) => l.id === leadParam);
     if (lead) {
       setSelectedId(lead.id);
       setVerification('all');
       setCategory('all');
+      setSubcategory('all');
       setSource('all');
       setQuery('');
       setSavedOnly(false);
@@ -142,13 +175,14 @@ export default function BuyerLeads() {
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    let list = localizedLeads.filter((l) => {
+    let list = visibleLeads.filter((l) => {
       if (verification !== 'all' && l.verification !== verification) return false;
       if (category !== 'all' && l.category !== category) return false;
+      if (subcategory !== 'all' && l.subcategoryId !== subcategory) return false;
       if (source !== 'all' && l.sourceName !== source) return false;
       if (savedOnly && !saved.includes(l.id)) return false;
       if (!term) return true;
-      return `${l.product} ${l.productTh} ${l.buyerCountry} ${l.categoryLabel} ${l.buyerName} ${l.summary} ${l.quantity}`
+      return `${l.product} ${l.productTh} ${l.buyerCountry} ${l.categoryLabel} ${l.subcategoryLabel || ''} ${l.buyerName} ${l.summary} ${l.quantity}`
         .toLowerCase()
         .includes(term);
     });
@@ -159,10 +193,34 @@ export default function BuyerLeads() {
       return b.score - a.score || b.postedDate.localeCompare(a.postedDate);
     });
     return list;
-  }, [localizedLeads, query, verification, category, source, savedOnly, saved, sort]);
+  }, [visibleLeads, query, verification, category, subcategory, source, savedOnly, saved, sort]);
 
-  const selectedLead = selectedId ? localizedLeads.find((l) => l.id === selectedId) || null : null;
-  const selectedRank = selectedLead ? localizedLeads.findIndex((l) => l.id === selectedLead.id) + 1 : 0;
+  const subcategoryOptions = useMemo(() => {
+    if (category === 'all') return [];
+    const cat = categoryById.get(category);
+    if (!cat) return [];
+    return cat.subcategories
+      .map((sub) => ({
+        value: sub.id,
+        label: lang === 'th' ? sub.nameTh : sub.nameEn,
+        count: visibleLeads.filter((l) => l.category === category && l.subcategoryId === sub.id).length,
+      }))
+      .filter((s) => s.count > 0);
+  }, [category, categoryById, visibleLeads, lang]);
+
+  const stats = useMemo(
+    () => ({
+      total: visibleLeads.length,
+      categoryCount: new Set(visibleLeads.map((l) => l.category)).size,
+      verifiedActive: visibleLeads.filter((l) => l.verification === 'verified' && l.status === 'active').length,
+      pending: visibleLeads.filter((l) => l.verification === 'pending').length,
+      flagged: visibleLeads.filter((l) => l.verification === 'risk').length,
+    }),
+    [visibleLeads],
+  );
+
+  const selectedLead = selectedId ? visibleLeads.find((l) => l.id === selectedId) || null : null;
+  const selectedRank = selectedLead ? visibleLeads.findIndex((l) => l.id === selectedLead.id) + 1 : 0;
 
   const closeDetail = () => {
     setSelectedId(null);
@@ -173,15 +231,22 @@ export default function BuyerLeads() {
     }
   };
 
+  const clearCategoryFilter = (value: string) => {
+    setCategory(value);
+    setSubcategory('all');
+  };
+
   const clearFilters = () => {
     setQuery('');
     setVerification('all');
     setCategory('all');
+    setSubcategory('all');
     setSource('all');
     setSavedOnly(false);
     const next = new URLSearchParams(searchParams);
     next.delete('q');
     next.delete('category');
+    next.delete('sub');
     next.delete('lead');
     setSearchParams(next, { replace: true });
   };
@@ -194,15 +259,16 @@ export default function BuyerLeads() {
   };
 
   const filterChips: { id: 'all' | Verification; label: string; count: number }[] = [
-    { id: 'all', label: tx('All', 'ทั้งหมด'), count: leads.length },
-    { id: 'verified', label: tx('Platform verified', 'แพลตฟอร์มยืนยัน'), count: leads.filter((l) => l.verification === 'verified').length },
-    { id: 'pending', label: tx('Need verification', 'ต้องตรวจสอบ'), count: leads.filter((l) => l.verification === 'pending').length },
-    { id: 'risk', label: tx('Risk / expired', 'เสี่ยง / หมดอายุ'), count: leads.filter((l) => l.verification === 'risk').length },
+    { id: 'all', label: tx('All', 'ทั้งหมด'), count: visibleLeads.length },
+    { id: 'verified', label: tx('Platform verified', 'แพลตฟอร์มยืนยัน'), count: visibleLeads.filter((l) => l.verification === 'verified').length },
+    { id: 'pending', label: tx('Need verification', 'ต้องตรวจสอบ'), count: visibleLeads.filter((l) => l.verification === 'pending').length },
+    { id: 'risk', label: tx('Risk / expired', 'เสี่ยง / หมดอายุ'), count: visibleLeads.filter((l) => l.verification === 'risk').length },
   ];
 
   const activeFilterCount =
     (verification !== 'all' ? 1 : 0) +
     (category !== 'all' ? 1 : 0) +
+    (subcategory !== 'all' ? 1 : 0) +
     (source !== 'all' ? 1 : 0) +
     (query.trim() ? 1 : 0) +
     (savedOnly ? 1 : 0);
@@ -265,27 +331,27 @@ export default function BuyerLeads() {
             <div className="hero-stats" aria-label={tx('Report summary', 'สรุปรายงาน')}>
               <div className="stat-card">
                 <span>{tx('Curated listings', 'ประกาศที่คัดสรร')}</span>
-                <strong>{leadCounts.total}</strong>
+                <strong>{stats.total}</strong>
                 <small>
                   {tx(
-                    `Across ${new Set(leads.map((l) => l.category)).size} product categories`,
-                    `ใน ${new Set(leads.map((l) => l.category)).size} หมวดสินค้า`,
+                    `Across ${stats.categoryCount} product categories`,
+                    `ใน ${stats.categoryCount} หมวดสินค้า`,
                   )}
                 </small>
               </div>
               <div className="stat-card stat-card--green">
                 <span>{tx('Platform verified', 'แพลตฟอร์มยืนยัน')}</span>
-                <strong>{leadCounts.verifiedActive}</strong>
+                <strong>{stats.verifiedActive}</strong>
                 <small>{tx('KYC still required before contracting', 'ยังต้องทำ KYC ก่อนทำธุรกรรม')}</small>
               </div>
               <div className="stat-card stat-card--amber">
                 <span>{tx('Needs identity check', 'ต้องตรวจสอบตัวตน')}</span>
-                <strong>{leadCounts.pending}</strong>
+                <strong>{stats.pending}</strong>
                 <small>{tx('Insufficient data / unverified account', 'ข้อมูลไม่พอ / บัญชีไม่ผ่านการยืนยัน')}</small>
               </div>
               <div className="stat-card stat-card--red">
                 <span>{tx('Flagged', 'ติดธงความเสี่ยง')}</span>
-                <strong>{leadCounts.flagged}</strong>
+                <strong>{stats.flagged}</strong>
                 <small>{tx('Includes expired listings', 'รวมประกาศที่หมดอายุแล้ว')}</small>
               </div>
             </div>
@@ -340,11 +406,28 @@ export default function BuyerLeads() {
             <div className="toolbar__selects">
               <label className="select-wrap">
                 <span className="sr-only">{tx('Category', 'หมวดสินค้า')}</span>
-                <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                <select value={category} onChange={(e) => clearCategoryFilter(e.target.value)}>
                   <option value="all">{tx('All categories', 'ทุกหมวดสินค้า')}</option>
                   {categoryOptions.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={14} />
+              </label>
+              <label className="select-wrap">
+                <span className="sr-only">{tx('Subcategory', 'หมวดย่อย')}</span>
+                <select
+                  value={subcategoryOptions.some((s) => s.value === subcategory) ? subcategory : 'all'}
+                  onChange={(e) => setSubcategory(e.target.value)}
+                  disabled={category === 'all' || subcategoryOptions.length === 0}
+                  title={category === 'all' ? tx('Choose a category first to filter by subcategory', 'เลือกหมวดหมู่หลักก่อนเพื่อกรองตามหมวดย่อย') : undefined}
+                >
+                  <option value="all">{tx('All subcategories', 'ทุกหมวดย่อย')}</option>
+                  {subcategoryOptions.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label} ({s.count})
                     </option>
                   ))}
                 </select>
@@ -402,12 +485,12 @@ export default function BuyerLeads() {
             <div className="result-meta">
               {lang === 'th' ? (
                 <>
-                  แสดง <strong>{filtered.length}</strong> จาก {leads.length} รายการ ·{' '}
+                  แสดง <strong>{filtered.length}</strong> จาก {visibleLeads.length} รายการ ·{' '}
                   {sort === 'score' ? 'คะแนนโอกาสมาก → น้อย' : 'ประกาศล่าสุด → เก่าสุด'}
                 </>
               ) : (
                 <>
-                  Showing <strong>{filtered.length}</strong> of {leads.length} listings ·{' '}
+                  Showing <strong>{filtered.length}</strong> of {visibleLeads.length} listings ·{' '}
                   {sort === 'score' ? 'highest score first' : 'newest first'}
                 </>
               )}
@@ -455,7 +538,7 @@ export default function BuyerLeads() {
                   </thead>
                   <tbody>
                     {filtered.map((l) => {
-                      const globalRank = leads.findIndex((x) => x.id === l.id) + 1;
+                      const globalRank = visibleLeads.findIndex((x) => x.id === l.id) + 1;
                       const isSaved = saved.includes(l.id);
                       const days = daysAgo(l.postedDate);
                       return (
@@ -473,7 +556,8 @@ export default function BuyerLeads() {
                             <div className="lead-product">
                               <strong>{l.product}</strong>
                               <small>
-                                {lang === 'th' ? `${l.productTh} · ${l.categoryLabel}` : l.categoryLabel}
+                                {(lang === 'th' ? `${l.productTh} · ` : '') + l.categoryLabel}
+                                {l.subcategoryLabel ? ` › ${l.subcategoryLabel}` : ''}
                               </small>
                             </div>
                           </td>
@@ -560,7 +644,7 @@ export default function BuyerLeads() {
 
               <div className="lead-cards">
                 {filtered.map((l) => {
-                  const globalRank = leads.findIndex((x) => x.id === l.id) + 1;
+                  const globalRank = visibleLeads.findIndex((x) => x.id === l.id) + 1;
                   const isSaved = saved.includes(l.id);
                   return (
                     <article
@@ -577,7 +661,10 @@ export default function BuyerLeads() {
                         </div>
                       </div>
                       <h3>{l.product}</h3>
-                      <p className="lead-card__th">{lang === 'th' ? l.productTh : l.categoryLabel}</p>
+                      <p className="lead-card__th">
+                        {lang === 'th' ? `${l.productTh} · ${l.categoryLabel}` : l.categoryLabel}
+                        {l.subcategoryLabel ? ` › ${l.subcategoryLabel}` : ''}
+                      </p>
                       <div className="lead-card__facts">
                         <span>
                           {flagEmoji(l.countryCode)} {l.buyerCountry}

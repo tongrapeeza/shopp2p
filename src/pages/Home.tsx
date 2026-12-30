@@ -10,6 +10,7 @@ import {
   Clock3,
   Eye,
   FilePlus2,
+  FolderTree,
   Globe2,
   MapPin,
   Search,
@@ -24,6 +25,8 @@ import { useApp } from '../AppContext';
 import { useI18n } from '../i18n';
 import { leads } from '../data/leads';
 import { getCatalog } from '../data/catalogI18n';
+import { useAdminData } from '../admin/AdminDataContext';
+import { getIcon } from '../admin/iconMap';
 
 type SearchTab = 'ai' | 'products' | 'suppliers' | 'factory';
 
@@ -36,15 +39,10 @@ const hotImages = [
   '/assets/photos/hot-lighting.jpg',
 ];
 
-const blockRfqCategory: Record<string, string> = {
-  manufacturing: 'Machinery & Equipment',
-  construction: 'Construction & Decoration',
-  transportation: 'Transportation',
-};
-
 export default function Home() {
   const { openRfq, showToast } = useApp();
   const { lang, tx } = useI18n();
+  const { categories, products, settings, leadMeta } = useAdminData();
   const navigate = useNavigate();
   const [tab, setTab] = useState<SearchTab>('products');
   const [query, setQuery] = useState('');
@@ -53,7 +51,49 @@ export default function Home() {
   const [eventOpen, setEventOpen] = useState(false);
 
   const catalog = useMemo(() => getCatalog(lang), [lang]);
-  const { heroCategories, quickTiles, trendingProducts, categoryBlocks, serviceCards, tradeShows, hotItems } = catalog;
+  const { quickTiles, trendingProducts, serviceCards, tradeShows, hotItems } = catalog;
+
+  const visibleLeads = useMemo(() => leads.filter((l) => !leadMeta[l.id]?.hidden), [leadMeta]);
+
+  const adminHeroCategories = useMemo(
+    () =>
+      categories
+        .filter((c) => c.showInNav)
+        .map((c) => ({
+          id: c.id,
+          label: lang === 'th' ? c.nameTh : c.nameEn,
+          icon: getIcon(c.icon),
+          target: `/categories?cat=${encodeURIComponent(c.id)}`,
+        })),
+    [categories, lang],
+  );
+
+  const featuredBlocks = useMemo(
+    () =>
+      categories
+        .filter((c) => c.featuredHome)
+        .slice(0, Math.max(1, Math.min(4, settings.homeFeaturedLimit || 3)))
+        .map((c) => {
+          const list = products
+            .filter((p) => p.categoryId === c.id)
+            .sort((a, b) => Number(b.featured) - Number(a.featured));
+          return {
+            id: c.id,
+            title: lang === 'th' ? c.nameTh : c.nameEn,
+            blurb: lang === 'th' ? c.descriptionTh || c.descriptionEn : c.descriptionEn || c.descriptionTh,
+            tone: c.tone,
+            heroIcon: getIcon(c.icon),
+            heroImage: list.find((p) => p.image)?.image || '',
+            items: list.slice(0, 8).map((p) => ({
+              id: p.id,
+              name: lang === 'th' ? p.nameTh : p.nameEn,
+              image: p.image,
+              icon: getIcon(p.icon),
+            })),
+          };
+        }),
+    [categories, products, lang, settings.homeFeaturedLimit],
+  );
 
   const tabs: { id: SearchTab; label: string; badge?: string }[] = [
     { id: 'ai', label: tx('AI Mode', 'โหมด AI'), badge: tx('New', 'ใหม่') },
@@ -112,7 +152,10 @@ export default function Home() {
         to: `/buyer-leads?q=${encodeURIComponent(l.product)}`,
       }));
     const names = Array.from(
-      new Set(categoryBlocks.flatMap((b) => b.items.map((i) => i.name)).concat(trendingProducts.map((t) => t.name))),
+      new Set([
+        ...adminHeroCategories.map((c) => c.label),
+        ...products.map((p) => (lang === 'th' ? p.nameTh : p.nameEn)),
+      ]),
     );
     const fromProducts = names
       .filter((n) => n.toLowerCase().includes(term))
@@ -121,10 +164,10 @@ export default function Home() {
         kind: tx('Product', 'สินค้า'),
         isRfq: false,
         label: n,
-        to: `/suppliers?q=${encodeURIComponent(n)}`,
+        to: `/categories?q=${encodeURIComponent(n)}`,
       }));
     return [...fromLeads, ...fromProducts].slice(0, 6);
-  }, [query, categoryBlocks, trendingProducts, tx]);
+  }, [query, adminHeroCategories, products, lang, tx]);
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -255,8 +298,8 @@ export default function Home() {
                 </button>
               </div>
               <ul>
-                {heroCategories.map((c) => (
-                  <li key={c.label}>
+                {adminHeroCategories.slice(0, 9).map((c) => (
+                  <li key={c.id}>
                     <button type="button" onClick={() => handleCategory(c.target)}>
                       <span className="cat-panel__icon">
                         <c.icon size={16} />
@@ -267,6 +310,10 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
+              <Link to="/categories" className="cat-panel__all">
+                {tx(`All ${adminHeroCategories.length} categories`, `ดูทั้งหมด ${adminHeroCategories.length} หมวด`)}
+                <ArrowRight size={14} />
+              </Link>
             </aside>
 
             <article className="promo promo--prefab">
@@ -373,32 +420,34 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="live-strip">
-            <div className="live-strip__label">
-              <span className="live-dot" />
-              <div>
-                <strong>{tx('Live buyer demand', 'ความต้องการซื้อล่าสุด')}</strong>
-                <small>{tx('Checked 30 Dec 2026', 'ตรวจสอบล่าสุด 30 ธ.ค. 2026')}</small>
+          {settings.showLiveStrip && visibleLeads.length > 0 && (
+            <div className="live-strip">
+              <div className="live-strip__label">
+                <span className="live-dot" />
+                <div>
+                  <strong>{tx('Live buyer demand', 'ความต้องการซื้อล่าสุด')}</strong>
+                  <small>{tx('Checked 30 Dec 2026', 'ตรวจสอบล่าสุด 30 ธ.ค. 2026')}</small>
+                </div>
               </div>
+              <div className="live-strip__items">
+                {visibleLeads.slice(0, 3).map((l) => (
+                  <Link key={l.id} to={`/buyer-leads?lead=${l.id}`} className="live-chip">
+                    <span className="live-chip__flag">{l.countryCode}</span>
+                    <span>
+                      <strong>{lang === 'th' ? l.productTh : l.product}</strong>
+                      <small>
+                        {l.buyerCountry} · {l.quantity}
+                      </small>
+                    </span>
+                    <em>{l.score}</em>
+                  </Link>
+                ))}
+              </div>
+              <Link to="/buyer-leads" className="live-strip__all">
+                {tx(`All ${visibleLeads.length} leads`, `ดูทั้งหมด ${visibleLeads.length} รายการ`)} <ArrowRight size={15} />
+              </Link>
             </div>
-            <div className="live-strip__items">
-              {leads.slice(0, 3).map((l) => (
-                <Link key={l.id} to={`/buyer-leads?lead=${l.id}`} className="live-chip">
-                  <span className="live-chip__flag">{l.countryCode}</span>
-                  <span>
-                    <strong>{lang === 'th' ? l.productTh : l.product}</strong>
-                    <small>
-                      {l.buyerCountry} · {l.quantity}
-                    </small>
-                  </span>
-                  <em>{l.score}</em>
-                </Link>
-              ))}
-            </div>
-            <Link to="/buyer-leads" className="live-strip__all">
-              {tx(`All ${leads.length} leads`, `ดูทั้งหมด ${leads.length} รายการ`)} <ArrowRight size={15} />
-            </Link>
-          </div>
+          )}
         </div>
       </section>
 
@@ -439,56 +488,65 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CATEGORY BLOCKS */}
-      <section className="section section--categories">
-        <div className="container category-blocks">
-          {categoryBlocks.map((block) => (
-            <article key={block.id} id={block.id} className="category-block">
-              <div className={`category-hero category-hero--${block.tone}`}>
-                <div className="category-hero__text">
-                  <h2>{block.title}</h2>
-                  <p>{block.blurb}</p>
-                  <button
-                    type="button"
-                    className="category-hero__cta"
-                    onClick={() => openRfq({ product: block.title, category: blockRfqCategory[block.id] || 'Other' })}
-                  >
-                    {tx('Source Now', 'ขอใบเสนอราคา')} <ArrowRight size={13} />
-                  </button>
+      {/* CATEGORY BLOCKS (managed in the admin console) */}
+      {featuredBlocks.length > 0 && (
+        <section className="section section--categories">
+          <div className="container category-blocks">
+            {featuredBlocks.map((block) => (
+              <article key={block.id} id={block.id} className="category-block">
+                <div className={`category-hero category-hero--${block.tone}`}>
+                  <div className="category-hero__text">
+                    <h2>{block.title}</h2>
+                    <p>{block.blurb}</p>
+                    <button
+                      type="button"
+                      className="category-hero__cta"
+                      onClick={() => openRfq({ product: block.title, category: 'Other' })}
+                    >
+                      {tx('Source Now', 'ขอใบเสนอราคา')} <ArrowRight size={13} />
+                    </button>
+                    <Link to={`/categories?cat=${encodeURIComponent(block.id)}`} className="category-hero__more">
+                      {tx('Explore subcategories', 'ดูหมวดย่อยทั้งหมด')} <ArrowRight size={13} />
+                    </Link>
+                  </div>
+                  <div className="category-hero__img">
+                    <Photo src={block.heroImage} alt={block.title} icon={block.heroIcon} />
+                  </div>
                 </div>
-                <div className="category-hero__img">
-                  <Photo src={block.heroImage} alt={block.title} icon={block.heroIcon} />
+                <div className="product-grid">
+                  {block.items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="product-card"
+                      onClick={() =>
+                        openRfq({
+                          product: item.name,
+                          category: 'Other',
+                          note: tx(
+                            `Interested in ${item.name} — please send a quotation, MOQ and verified manufacturer details.`,
+                            `สนใจ ${item.name} — ต้องการใบเสนอราคา MOQ และข้อมูลผู้ผลิตที่ผ่านการตรวจสอบ`,
+                          ),
+                        })
+                      }
+                    >
+                      <span className="product-card__img">
+                        <Photo src={item.image} alt={item.name} icon={item.icon} />
+                      </span>
+                      <span className="product-card__name">{item.name}</span>
+                      <ArrowUpRight size={14} className="product-card__arrow" />
+                    </button>
+                  ))}
                 </div>
-              </div>
-              <div className="product-grid">
-                {block.items.map((item) => (
-                  <button
-                    key={item.name}
-                    type="button"
-                    className="product-card"
-                    onClick={() =>
-                      openRfq({
-                        product: item.name,
-                        category: blockRfqCategory[block.id] || 'Other',
-                        note: tx(
-                          `Interested in ${item.name} — please send a quotation, MOQ and verified manufacturer details.`,
-                          `สนใจ ${item.name} — ต้องการใบเสนอราคา MOQ และข้อมูลผู้ผลิตที่ผ่านการตรวจสอบ`,
-                        ),
-                      })
-                    }
-                  >
-                    <span className="product-card__img">
-                      <Photo src={item.image} alt={item.name} icon={item.icon} />
-                    </span>
-                    <span className="product-card__name">{item.name}</span>
-                    <ArrowUpRight size={14} className="product-card__arrow" />
-                  </button>
-                ))}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+              </article>
+            ))}
+            <Link to="/categories" className="category-blocks__all">
+              <FolderTree size={17} /> {tx(`Browse all ${categories.length} categories and ${categories.reduce((n, c) => n + c.subcategories.length, 0)} subcategories`, `ดูหมวดหมู่ทั้งหมด ${categories.length} หมวด และ ${categories.reduce((n, c) => n + c.subcategories.length, 0)} หมวดย่อย`)}
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* EASY SOURCING */}
       <section className="section section--easy" id="easy-sourcing">
@@ -595,6 +653,7 @@ export default function Home() {
       </section>
 
       {/* SECURED TRADING SERVICE */}
+      {settings.showSecuredBanner && (
       <section className="section section--secured">
         <div className="container">
           <div className="secured-banner">
@@ -624,8 +683,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* SOURCING SOLUTIONS */}
+      {settings.showSolutions && (
       <section className="section section--solutions">
         <div className="container">
           <div className="section-head section-head--center">
@@ -665,8 +726,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* TRADE SHOWS */}
+      {settings.showTradeShows && (
       <section className="section section--shows" id="trade-shows">
         <div className="container">
           <div className="section-head section-head--inline">
@@ -788,8 +851,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* HOT ITEMS */}
+      {settings.showHotItems && (
       <section className="section section--hot">
         <div className="container">
           <div className="section-head section-head--inline">
@@ -822,6 +887,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* CLOSING CTA */}
       <section className="section section--closing">
@@ -846,7 +912,7 @@ export default function Home() {
             </div>
             <div className="closing-cta__actions">
               <Link to="/buyer-leads" className="btn btn--white btn--lg">
-                <Eye size={17} /> {tx(`View ${leads.length} Buyer Leads`, `ดูประกาศซื้อ ${leads.length} รายการ`)}
+                <Eye size={17} /> {tx(`View ${visibleLeads.length} Buyer Leads`, `ดูประกาศซื้อ ${visibleLeads.length} รายการ`)}
               </Link>
               <button type="button" className="btn btn--outline-light btn--lg" onClick={() => openRfq()}>
                 <FilePlus2 size={17} /> {tx('Post My RFQ', 'สร้างคำขอซื้อ (RFQ)')}

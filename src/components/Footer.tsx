@@ -35,6 +35,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
   const { lang, tx } = useI18n();
 
   const productLinks: [string, string][] = [
+    [tx('All categories & subcategories', 'หมวดหมู่และหมวดย่อยทั้งหมด'), '/categories'],
     [tx('Manufacturing & Processing', 'การผลิตและเครื่องจักร'), '/#manufacturing'],
     [tx('Construction & Decoration', 'ก่อสร้างและตกแต่ง'), '/#construction'],
     [tx('Transportation', 'ยานพาหนะและขนส่ง'), '/#transportation'],
@@ -87,12 +88,14 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
         <div className="container footer-compact__inner">
           <Logo compact />
           <nav className="footer-compact__nav" aria-label="Footer">
+            <Link to="/categories">{tx('Categories', 'หมวดหมู่')}</Link>
             <Link to="/buyer-leads">{tx('Buyer Leads', 'ประกาศซื้อ')}</Link>
             <Link to="/suppliers">{tx('Suppliers', 'ซัพพลายเออร์')}</Link>
             <Link to="/trade-desk">Trade Desk</Link>
             <button type="button" onClick={() => openRfq()}>
               {tx('Post an RFQ', 'สร้างคำขอซื้อ')}
             </button>
+            <Link to="/admin">{tx('Admin', 'ผู้ดูแลระบบ')}</Link>
           </nav>
           <p className="footer-legal">{legal}</p>
         </div>
@@ -175,6 +178,9 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               </li>
               <li>
                 <Link to="/buyer-leads#methodology">{tx('Verification methodology', 'ระเบียบวิธีตรวจสอบ')}</Link>
+              </li>
+              <li>
+                <Link to="/admin">{tx('Admin console (back office)', 'ระบบหลังบ้านผู้ดูแล')} <ShieldCheck size={12} /></Link>
               </li>
             </ul>
           </div>

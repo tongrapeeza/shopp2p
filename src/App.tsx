@@ -7,10 +7,14 @@ import { FontSizeProvider } from './fontSize';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import RfqModal from './components/RfqModal';
+import AnnouncementBar from './components/AnnouncementBar';
 import Home from './pages/Home';
 import BuyerLeads from './pages/BuyerLeads';
 import Suppliers from './pages/Suppliers';
 import TradeDesk from './pages/TradeDesk';
+import Categories from './pages/Categories';
+import AdminPage from './admin/AdminPage';
+import { AdminDataProvider } from './admin/AdminDataContext';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -48,6 +52,8 @@ function Toast({ toast, onClose }: { toast: { id: number; message: string } | nu
 }
 
 function AppShell() {
+  const location = useLocation();
+  const isAdmin = location.pathname.startsWith('/admin');
   const [rfq, setRfq] = useState<{ open: boolean; prefill?: RfqPrefill }>({ open: false });
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
   const [basketCount, setBasketCount] = useState(0);
@@ -95,15 +101,22 @@ function AppShell() {
   return (
     <AppContext.Provider value={ctx}>
       <ScrollManager />
-      <Header />
+      {!isAdmin && (
+        <>
+          <AnnouncementBar />
+          <Header />
+        </>
+      )}
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/categories" element={<Categories />} />
         <Route path="/buyer-leads" element={<BuyerLeads />} />
         <Route path="/suppliers" element={<Suppliers />} />
         <Route path="/trade-desk" element={<TradeDesk />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <FooterGate />
+      {!isAdmin && <FooterGate />}
       <RfqModal open={rfq.open} prefill={rfq.prefill} onClose={() => setRfq({ open: false })} />
       <Toast toast={toast} onClose={() => setToast(null)} />
     </AppContext.Provider>
@@ -116,7 +129,9 @@ export default function App() {
     <BrowserRouter basename={basename || undefined}>
       <I18nProvider>
         <FontSizeProvider>
-          <AppShell />
+          <AdminDataProvider>
+            <AppShell />
+          </AdminDataProvider>
         </FontSizeProvider>
       </I18nProvider>
     </BrowserRouter>

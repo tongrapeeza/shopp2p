@@ -26,7 +26,7 @@ export default function Header() {
   const location = useLocation();
 
   const primaryNav = [
-    { label: tx('All Categories', 'ทุกหมวดหมู่'), to: '/#trending', icon: Grid2X2 },
+    { label: tx('All Categories', 'ทุกหมวดหมู่'), to: '/categories', icon: Grid2X2 },
     { label: 'Sourcing 3.0', to: '/suppliers', icon: Sparkles },
     { label: tx('Secured Trading Service', 'บริการซื้อขายปลอดภัย'), to: '/trade-desk#risk', icon: ShieldCheck },
     { label: tx('Video Channel', 'ช่องวิดีโอ'), to: '/suppliers#platforms', icon: Video },

@@ -32,6 +32,15 @@ function detectFontSize(): FontSize {
   } catch {
     // localStorage can be unavailable in hardened browsers
   }
+  try {
+    const adminRaw = localStorage.getItem('shopp2p_admin_data_v1');
+    if (adminRaw) {
+      const preferred = JSON.parse(adminRaw)?.settings?.defaultFontSize;
+      if (preferred === 'sm' || preferred === 'md' || preferred === 'lg') return preferred;
+    }
+  } catch {
+    // ignore malformed admin data
+  }
   return 'md';
 }
 

@@ -78,7 +78,8 @@ await run('filters, search, save to pipeline persists', async () => {
   await search.fill('solar');
   await page.waitForTimeout(250);
   rows = await page.locator('.leads-table tbody tr').count();
-  assert.equal(rows, 2, 'solar search rows');
+  // Saudi + Malaysia solar listings plus the Togo charcoal listing (taxonomy: Energy & Solar).
+  assert.equal(rows, 3, 'solar search rows');
   await search.fill('');
   await page.locator('.leads-table tbody tr').first().locator('.row-actions .icon-btn').first().click();
   await page.waitForTimeout(200);

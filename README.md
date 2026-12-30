@@ -2,10 +2,12 @@
 
 เว็บไซต์ต้นแบบ (demo) สำหรับธุรกิจซื้อขายสินค้าระหว่างประเทศ ตามโครงสร้างหน้าแรกของต้นแบบที่แนบมา (Made-in-China.com) แต่ใช้แบรนด์และองค์ประกอบของตัวเอง พร้อมเครื่องมือทำงานจริงสำหรับบทบาท Trading / Sourcing Agent:
 
-1. **Home** — หน้าแรกตามต้นแบบ: hero search, categories, trending products, 3 หมวดสินค้า, Easy Sourcing, Secured Trading Service, Sourcing Solutions, Trade Shows, Hot Items, footer
-2. **Buyer Leads** — ตารางประกาศความต้องการซื้อ 13 รายการ คัดจากประกาศสาธารณะจริง พร้อมคะแนนโอกาส ลิงก์แหล่งที่มา วันที่ค้นหา วิเคราะห์ความเสี่ยง และปุ่มบันทึก Pipeline
-3. **Supplier Discovery** — แพลตฟอร์มค้นหาซัพพลายเออร์ 10 แห่ง, sourcing brief 8 กลุ่มสินค้า (คลัสเตอร์แหล่งผลิต เอกสาร และ QC), ขั้นตอนคัดเลือก 7 ขั้น, เช็กลิสต์ตรวจโรงงาน และเทมเพลต RFQ ซัพพลายเออร์
-4. **Trade Desk** — เครื่องคำนวณต้นทุนนำเข้า–ราคาขาย–กำไร–ค่าคอมมิชชัน, ลำดับอีเมลติดต่อ 3 จังหวะ + RFQ ซัพพลายเออร์, แผนเจรจา 7 ขั้น, เอกสารการค้า 10 ฉบับ, เงื่อนไขชำระเงิน และ Incoterms 2020
+1. **Home** — หน้าแรกตามต้นแบบ: hero search, categories, trending products, บล็อกหมวดหมู่แนะนำ (ดึงจากหลังบ้าน), Easy Sourcing, Secured Trading Service, Sourcing Solutions, Trade Shows, Hot Items, footer
+2. **All Categories** (`/categories`) — หน้าหมวดหมู่แบบเจาะลึก: 12 หมวดหลัก → 85 หมวดย่อย → 85 สินค้า ค้นหาได้ กรองตามหมวดย่อย และกดขอใบเสนอราคา/ดูประกาศซื้อที่เกี่ยวข้องได้ทันที
+3. **Buyer Leads** — ตารางประกาศความต้องการซื้อ 13 รายการ คัดจากประกาศสาธารณะจริง พร้อมคะแนนโอกาส ลิงก์แหล่งที่มา วันที่ค้นหา วิเคราะห์ความเสี่ยง ตัวกรองหมวดหมู่หลัก + หมวดย่อย และปุ่มบันทึก Pipeline
+4. **Supplier Discovery** — แพลตฟอร์มค้นหาซัพพลายเออร์ 10 แห่ง, sourcing brief 8 กลุ่มสินค้า (คลัสเตอร์แหล่งผลิต เอกสาร และ QC), ขั้นตอนคัดเลือก 7 ขั้น, เช็กลิสต์ตรวจโรงงาน และเทมเพลต RFQ ซัพพลายเออร์
+5. **Trade Desk** — เครื่องคำนวณต้นทุนนำเข้า–ราคาขาย–กำไร–ค่าคอมมิชชัน, ลำดับอีเมลติดต่อ 3 จังหวะ + RFQ ซัพพลายเออร์, แผนเจรจา 7 ขั้น, เอกสารการค้า 10 ฉบับ, เงื่อนไขชำระเงิน และ Incoterms 2020
+6. **Admin Console** (`/admin`) — ระบบหลังบ้านสำหรับผู้ดูแล: แดชบอร์ด, จัดการหมวดหมู่/หมวดย่อย, สินค้า, ประกาศซื้อ & Pipeline, ตั้งค่าเว็บไซต์, สำรอง/นำเข้า/รีเซ็ตข้อมูล
 
 ## เริ่มใช้งาน
 
@@ -33,11 +35,18 @@ src/
   App.tsx                 # routing, global RFQ modal, toast
   AppContext.tsx          # shared app actions
   pages/
-    Home.tsx              # หน้าแรกตามต้นแบบ
-    BuyerLeads.tsx        # ตารางรายงานผู้ซื้อ + filters + access/method
+    Home.tsx              # หน้าแรกตามต้นแบบ + ดึงหมวด/สินค้าจากหลังบ้าน
+    Categories.tsx        # หน้าหมวดหมู่ทั้งหมด + หมวดย่อย + สินค้าในหมวด
+    BuyerLeads.tsx        # ตารางรายงานผู้ซื้อ + ตัวกรองหมวด/หมวดย่อย + access/method
     Suppliers.tsx         # supplier discovery & verification
     TradeDesk.tsx         # calculator, outreach, negotiation, docs
-  components/             # Header, Footer, Logo, Modal, Photo, RfqModal, LeadDetailModal, EmailModal
+  admin/
+    AdminPage.tsx         # login + admin shell + navigation
+    AdminDataContext.tsx  # state หลังบ้าน, CRUD, สำรอง/นำเข้า, activity log
+    defaultData.ts        # 12 หมวดหลัก / 85 หมวดย่อย / 85 สินค้า + ค่าเริ่มต้น
+    DashboardPanel.tsx, CategoryManager.tsx, ProductManager.tsx,
+    LeadManager.tsx, SettingsPanel.tsx, DataPanel.tsx, iconMap.ts
+  components/             # Header, Footer, Logo, Modal, Photo, RfqModal, LeadDetailModal, EmailModal, LanguageSwitch, FontSizeSwitch, AnnouncementBar
   data/
     leads.ts              # ข้อมูล lead ที่ตรวจสอบจากแหล่งสาธารณะ (30 ธ.ค. 2026)
     catalog.ts            # หมวดสินค้า/บริการบนหน้าแรก
@@ -73,6 +82,18 @@ scripts/                  # scripts สำหรับดึงภาพแล�
 
 > หมายเหตุ: ราคาและเงื่อนไขของแพลตฟอร์มอาจเปลี่ยนแปลง โปรดตรวจสอบหน้าทางการล่าสุดก่อนชำระเงิน
 
+## ระบบหลังบ้านสำหรับแอดมิน (`/admin`)
+
+- เข้าใช้งานที่ **`/admin`** (มีลิงก์ “ผู้ดูแลระบบ” ใน footer) — รหัสผ่านเริ่มต้นสำหรับเดโม: **`admin123`** เปลี่ยนได้ที่เมนู “ตั้งค่าเว็บไซต์”
+- **แดชบอร์ด:** สรุปจำนวนหมวดหมู่/หมวดย่อย/สินค้า/ประกาศซื้อ, กราฟจำนวนสินค้าตามหมวด, สรุป Pipeline และกิจกรรมล่าสุด
+- **หมวดหมู่และหมวดย่อย:** เพิ่ม/แก้ไข/ลบ/จัดลำดับหมวดหลัก, เพิ่มหมวดย่อยได้ไม่จำกัดพร้อมไอคอนและชื่อไทย/อังกฤษ, ตั้งค่าแสดงในเมนูและตั้งเป็นหมวดแนะนำบนหน้าแรก
+- **สินค้าในแคตตาล็อก:** เพิ่ม/แก้ไข/ลบสินค้า, เลือกหมวดหลัก–หมวดย่อยแบบสองชั้น, ไอคอน, รูปภาพ (หรือเว้นว่างให้ใช้ไอคอน), ตั้งสินค้าแนะนำ
+- **ประกาศซื้อ & Pipeline:** เปลี่ยนสถานะติดตาม (ใหม่/ติดต่อแล้ว/เสนอราคา/กำลังเจรจา/ปิดได้/ไม่ได้ผล), บันทึกช่วยจำ, ซ่อน/แสดงประกาศบนหน้าเว็บ (มีผลกับตาราง Buyer Leads, สถิติ และแถบ Live buyer demand ทันที)
+- **ตั้งค่าเว็บไซต์:** ภาษาเริ่มต้น (ตามเครื่องผู้ใช้/ไทย/อังกฤษ), ขนาดตัวอักษรเริ่มต้น (A−/A/A+), จำนวนบล็อกหมวดแนะนำบนหน้าแรก (1–4), เปิด/ปิดส่วนประกอบหน้าแรก, ประกาศ Announcement bar ไทย/อังกฤษ, เปลี่ยนรหัสผ่านผู้ดูแล
+- **สำรอง & นำเข้าข้อมูล:** ส่งออก JSON, นำเข้า JSON, รีเซ็ตกลับค่าเริ่มต้น (รหัสผ่านปัจจุบันไม่ถูกรีเซ็ต)
+
+> **ข้อจำกัดสำคัญของเดโม static:** ข้อมูลหลังบ้านเก็บใน `localStorage` (`shopp2p_admin_data_v1`) ของเบราว์เซอร์ที่ใช้งาน จึงเหมาะกับการสาธิต/จัดการบนเครื่องเดียว การเปลี่ยนแปลงจะเห็นในเบราว์เซอร์นั้นทันที แต่ผู้เยี่ยมชมคนอื่นบน GitHub Pages จะยังเห็นค่าเริ่มต้นจนกว่าจะเชื่อมต่อ backend/ฐานข้อมูลกลาง (เช่น Supabase, Firebase, PostgreSQL API) หรือนำเข้า JSON ผ่านระบบหลังบ้านของแต่ละเครื่อง — โครงสร้างข้อมูลออกแบบให้ต่อ API ได้ง่าย และรหัสผ่านฝั่ง client ไม่เหมาะกับการใช้งานจริงที่มีข้อมูลอ่อนไหว
+
 ## ฟีเจอร์ที่ทำงานในเดโม
 
 - **สลับภาษาไทย/อังกฤษได้จากธงมุมขวาบน** (ธงไทย + ธงสหราชอาณาจักร) ทั้งบนเดสก์ท็อปและมือถือ
@@ -101,8 +122,9 @@ scripts/                  # scripts สำหรับดึงภาพแล�
 ## QA
 
 ```bash
-node scripts/qa-flows.mjs    # ต้องรัน dev server ที่ 127.0.0.1:5173 ก่อน
-node scripts/qa-shots.mjs "/,/buyer-leads,/suppliers,/trade-desk" 1440
+node scripts/qa-flows.mjs    # ต้องรัน dev server ที่ 127.0.0.1:5173 ก่อน (16 checks: public + i18n + font size)
+node scripts/qa-admin.mjs    # 12 checks: login, CRUD หมวด/หมวดย่อย/สินค้า, settings, pipeline, backup, mobile
+node scripts/qa-shots.mjs "/,/categories,/admin" 1440
 ```
 
 `qa-flows.mjs` ใช้ Chrome ที่ติดตั้งในเครื่องผ่าน `playwright-core` เพื่อทดสอบ modal, ตัวกรอง, การบันทึก Pipeline, RFQ, เครื่องคำนวณ และตรวจ overflow บนมือถือ (390px)
