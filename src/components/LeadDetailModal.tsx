@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   ClipboardCopy,
-  Clock3,
   Copy,
   Globe2,
   Mail,
@@ -28,6 +27,7 @@ import Photo from './Photo';
 import type { Lead } from '../data/leads';
 import { formatDateEn, formatDateTh, flagEmoji } from '../lib/format';
 import { useApp } from '../AppContext';
+import { useI18n } from '../i18n';
 
 interface LeadDetailModalProps {
   lead: Lead | null;
@@ -36,20 +36,6 @@ interface LeadDetailModalProps {
   onClose: () => void;
   onToggleSave: (id: string) => void;
   onDraftEmail: (lead: Lead) => void;
-}
-
-const scoreLabels: { key: keyof Lead['breakdown']; label: string; hint: string }[] = [
-  { key: 'clarity', label: 'ความชัดเจนของความต้องการ', hint: 'สเปก ปริมาณ Incoterms และเงื่อนไข' },
-  { key: 'recency', label: 'ความสดใหม่', hint: 'เทียบกับวันที่ค้นหา 30 ธ.ค. 2026' },
-  { key: 'fit', label: 'ความเหมาะกับขนาดออร์เดอร์', hint: 'ความสามารถในการจัดหาและทุนหมุนเวียน' },
-  { key: 'payment', label: 'ความปลอดภัยของการชำระเงิน', hint: 'L/C ดีกว่า T/T ล่วงหน้า หรือ PayPal' },
-  { key: 'trust', label: 'ความน่าเชื่อถือ / ความเสี่ยง', hint: 'ป้ายรับรอง รีวิว และสัญญาณเตือน' },
-];
-
-function verificationText(lead: Lead) {
-  if (lead.verification === 'verified') return 'Platform verified';
-  if (lead.verification === 'pending') return 'Need verification';
-  return lead.status === 'expired' ? 'Expired · High risk' : 'High risk';
 }
 
 export default function LeadDetailModal({
@@ -61,7 +47,25 @@ export default function LeadDetailModal({
   onDraftEmail,
 }: LeadDetailModalProps) {
   const { showToast } = useApp();
+  const { lang, tx } = useI18n();
   const [checks, setChecks] = useState<Record<number, boolean>>({});
+
+  const scoreLabels: { key: keyof Lead['breakdown']; label: string; hint: string }[] =
+    lang === 'th'
+      ? [
+          { key: 'clarity', label: 'ความชัดเจนของความต้องการ', hint: 'สเปก ปริมาณ Incoterms และเงื่อนไข' },
+          { key: 'recency', label: 'ความสดใหม่', hint: 'เทียบกับวันที่ค้นหา 30 ธ.ค. 2026' },
+          { key: 'fit', label: 'ความเหมาะกับขนาดออร์เดอร์', hint: 'ความสามารถในการจัดหาและทุนหมุนเวียน' },
+          { key: 'payment', label: 'ความปลอดภัยของการชำระเงิน', hint: 'L/C ดีกว่า T/T ล่วงหน้า หรือ PayPal' },
+          { key: 'trust', label: 'ความน่าเชื่อถือ / ความเสี่ยง', hint: 'ป้ายรับรอง รีวิว และสัญญาณเตือน' },
+        ]
+      : [
+          { key: 'clarity', label: 'Requirement clarity', hint: 'Specification, quantity, Incoterms and terms' },
+          { key: 'recency', label: 'Freshness', hint: 'Measured against the search date, 30 Dec 2026' },
+          { key: 'fit', label: 'Order-size fit', hint: 'Sourcing capability and working capital needed' },
+          { key: 'payment', label: 'Payment security', hint: 'L/C over advance T/T or PayPal' },
+          { key: 'trust', label: 'Trust / risk', hint: 'Platform badges, reviews and warning signs' },
+        ];
 
   useEffect(() => {
     if (!lead) return;
@@ -76,6 +80,13 @@ export default function LeadDetailModal({
   if (!lead) return null;
 
   const doneCount = Object.values(checks).filter(Boolean).length;
+  const date = (iso: string) => (lang === 'th' ? formatDateTh(iso) : formatDateEn(iso));
+
+  const verificationText = () => {
+    if (lead.verification === 'verified') return tx('Platform verified', 'แพลตฟอร์มยืนยัน');
+    if (lead.verification === 'pending') return tx('Need verification', 'ต้องตรวจสอบ');
+    return lead.status === 'expired' ? tx('Expired · High risk', 'หมดอายุ · ความเสี่ยงสูง') : tx('High risk', 'ความเสี่ยงสูง');
+  };
 
   const toggleCheck = (index: number) => {
     const next = { ...checks, [index]: !checks[index] };
@@ -92,16 +103,21 @@ export default function LeadDetailModal({
   const copySource = async () => {
     try {
       await navigator.clipboard.writeText(lead.sourceUrl);
-      showToast('คัดลอกลิงก์แหล่งที่มาแล้ว');
+      showToast(tx('Source link copied.', 'คัดลอกลิงก์แหล่งที่มาแล้ว'));
     } catch {
-      showToast('คัดลอกไม่สำเร็จ — กรุณาคัดลอกจากช่องแหล่งที่มาด้านล่าง');
+      showToast(tx('Copy failed — please copy the link from the source box below.', 'คัดลอกไม่สำเร็จ — กรุณาคัดลอกจากช่องแหล่งที่มาด้านล่าง'));
     }
   };
+
+  const emailMuted = /not publicly|ไม่เปิดเผย/i.test(lead.email);
+  const phoneMuted = /not publicly|not public|ไม่เปิดเผย|ไม่แสดง/i.test(lead.phone);
+  const websiteMuted = /not disclosed|ไม่เปิดเผย/i.test(lead.website);
+  const extra = lead.quantityNote || tx('No further detail provided', 'ไม่ระบุเพิ่มเติม');
 
   const footer = (
     <div className="lead-modal-actions">
       <button type="button" className="btn btn--ghost" onClick={copySource}>
-        <Copy size={16} /> คัดลอกลิงก์ต้นฉบับ
+        <Copy size={16} /> {tx('Copy source link', 'คัดลอกลิงก์ต้นฉบับ')}
       </button>
       <button
         type="button"
@@ -109,10 +125,10 @@ export default function LeadDetailModal({
         onClick={() => onToggleSave(lead.id)}
       >
         {saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
-        {saved ? 'บันทึกใน Pipeline แล้ว' : 'บันทึกใน Pipeline'}
+        {saved ? tx('Saved in pipeline', 'บันทึกใน Pipeline แล้ว') : tx('Save to pipeline', 'บันทึกใน Pipeline')}
       </button>
       <a className="btn btn--ghost" href={lead.sourceUrl} target="_blank" rel="noreferrer">
-        <Globe2 size={16} /> เปิดประกาศต้นฉบับ
+        <Globe2 size={16} /> {tx('Open original listing', 'เปิดประกาศต้นฉบับ')}
       </a>
       <button
         type="button"
@@ -122,7 +138,7 @@ export default function LeadDetailModal({
           onDraftEmail(lead);
         }}
       >
-        <Send size={16} /> ร่างอีเมลติดต่อ
+        <Send size={16} /> {tx('Draft outreach email', 'ร่างอีเมลติดต่อ')}
       </button>
     </div>
   );
@@ -132,10 +148,10 @@ export default function LeadDetailModal({
       open={!!lead}
       onClose={onClose}
       size="xl"
-      eyebrow={`อันดับ #${rank} · ${lead.categoryLabel} · Opportunity score ${lead.score}/100`}
+      eyebrow={`${tx('Rank', 'อันดับ')} #${rank} · ${lead.categoryLabel} · ${tx('Opportunity score', 'คะแนนโอกาส')} ${lead.score}/100`}
       title={
         <span className="lead-modal-title">
-          {lead.product} <small>{lead.productTh}</small>
+          {lead.product} <small>{lang === 'th' ? lead.productTh : lead.categoryLabel}</small>
         </span>
       }
       footer={footer}
@@ -143,12 +159,12 @@ export default function LeadDetailModal({
       <div className="lead-detail">
         <div className="lead-detail__hero">
           <div className="lead-detail__cover">
-            <Photo src={lead.image} alt={lead.productTh} icon={Scale} />
+            <Photo src={lead.image} alt={lang === 'th' ? lead.productTh : lead.product} icon={Scale} />
             <div className="lead-detail__cover-shade" />
             <div className="lead-detail__cover-text">
               <span className={`vbadge vbadge--${lead.verification}`}>
                 {lead.verification === 'verified' ? <ShieldCheck size={14} /> : <ShieldAlert size={14} />}
-                {verificationText(lead)}
+                {verificationText()}
               </span>
               <span className="lead-detail__platform">{lead.platformLabel}</span>
             </div>
@@ -161,7 +177,7 @@ export default function LeadDetailModal({
               </div>
             </div>
             <div>
-              <h3>สรุปโอกาสทางธุรกิจ</h3>
+              <h3>{tx('Opportunity summary', 'สรุปโอกาสทางธุรกิจ')}</h3>
               <p>{lead.summary}</p>
               <p className="lead-detail__verified-note">{lead.verificationNote}</p>
             </div>
@@ -171,53 +187,57 @@ export default function LeadDetailModal({
         <div className="lead-facts">
           <div className="fact">
             <span>
-              <UserRound size={15} /> ผู้ซื้อ / บริษัท
+              <UserRound size={15} /> {tx('Buyer / company', 'ผู้ซื้อ / บริษัท')}
             </span>
             <strong>{lead.buyerName}</strong>
             <small>{lead.buyerNameNote}</small>
           </div>
           <div className="fact">
             <span>
-              <MapPin size={15} /> ประเทศผู้ซื้อ → ปลายทาง
+              <MapPin size={15} /> {tx('Buyer country → destination', 'ประเทศผู้ซื้อ → ปลายทาง')}
             </span>
             <strong>
               {flagEmoji(lead.countryCode)} {lead.buyerCountry}
             </strong>
-            <small>ปลายทาง: {lead.destination}</small>
+            <small>
+              {tx('Destination:', 'ปลายทาง:')} {lead.destination}
+            </small>
           </div>
           <div className="fact">
             <span>
-              <Scale size={15} /> ปริมาณ
+              <Scale size={15} /> {tx('Quantity', 'ปริมาณ')}
             </span>
             <strong>{lead.quantity}</strong>
-            <small>{lead.quantityNote || 'ไม่ระบุเพิ่มเติม'}</small>
+            <small>{extra}</small>
           </div>
           <div className="fact">
             <span>
-              <Target size={15} /> ราคาเป้าหมาย
+              <Target size={15} /> {tx('Target price', 'ราคาเป้าหมาย')}
             </span>
-            <strong>{lead.targetPrice || 'ไม่ระบุ'}</strong>
-            <small>ต้องยืนยันราคาและสเปกกับผู้ซื้อ</small>
+            <strong>{lead.targetPrice || tx('Not specified', 'ไม่ระบุ')}</strong>
+            <small>{tx('Confirm price and specification with the buyer', 'ต้องยืนยันราคาและสเปกกับผู้ซื้อ')}</small>
           </div>
           <div className="fact">
             <span>
-              <Wallet size={15} /> การค้า / ชำระเงิน
+              <Wallet size={15} /> {tx('Trade / payment', 'การค้า / ชำระเงิน')}
             </span>
             <strong>
               {lead.tradeTerm} · {lead.paymentTerm}
             </strong>
-            <small>แหล่งผู้ขายที่ประกาศระบุ: {lead.supplierOrigin}</small>
+            <small>
+              {tx('Supplier origin on listing:', 'แหล่งผู้ขายที่ประกาศระบุ:')} {lead.supplierOrigin}
+            </small>
           </div>
           <div className="fact">
             <span>
-              <CalendarClock size={15} /> วันที่ประกาศ / หมดอายุ
+              <CalendarClock size={15} /> {tx('Posted / expires', 'วันที่ประกาศ / หมดอายุ')}
             </span>
             <strong>
-              {formatDateTh(lead.postedDate)}
-              {lead.expiresDate ? ` → ${formatDateTh(lead.expiresDate)}` : ' · ไม่ระบุวันหมดอายุ'}
+              {date(lead.postedDate)}
+              {lead.expiresDate ? ` → ${date(lead.expiresDate)}` : ` · ${tx('no expiry stated', 'ไม่ระบุวันหมดอายุ')}`}
             </strong>
             <small>
-              ค้นหาและตรวจสอบเมื่อ {formatDateTh(lead.foundDate)} · {lead.hsCode ? `HS ${lead.hsCode}` : 'ไม่ระบุ HS code'}
+              {tx('Checked', 'ค้นหาและตรวจสอบเมื่อ')} {date(lead.foundDate)} · {lead.hsCode ? `HS ${lead.hsCode}` : tx('HS code not stated', 'ไม่ระบุ HS code')}
             </small>
           </div>
         </div>
@@ -225,7 +245,7 @@ export default function LeadDetailModal({
         <div className="lead-detail__cols">
           <section className="detail-panel">
             <h3>
-              <ClipboardCopy size={17} /> ความต้องการที่ประกาศ
+              <ClipboardCopy size={17} /> {tx('Published requirement', 'ความต้องการที่ประกาศ')}
             </h3>
             <ul className="check-list">
               {lead.requirementHighlights.map((item) => (
@@ -238,42 +258,45 @@ export default function LeadDetailModal({
 
           <section className="detail-panel">
             <h3>
-              <Building2 size={17} /> ช่องทางติดต่อที่เปิดเผย
+              <Building2 size={17} /> {tx('Publicly disclosed contact channels', 'ช่องทางติดต่อที่เปิดเผย')}
             </h3>
             <dl className="contact-list">
               <div>
                 <dt>
-                  <UserRound size={14} /> ผู้ติดต่อ
+                  <UserRound size={14} /> {tx('Contact', 'ผู้ติดต่อ')}
                 </dt>
                 <dd>{lead.contactPerson}</dd>
               </div>
               <div>
                 <dt>
-                  <Mail size={14} /> อีเมลธุรกิจ
+                  <Mail size={14} /> {tx('Business email', 'อีเมลธุรกิจ')}
                 </dt>
-                <dd className={/ไม่เปิดเผย/.test(lead.email) ? 'is-muted' : ''}>{lead.email}</dd>
+                <dd className={emailMuted ? 'is-muted' : ''}>{lead.email}</dd>
               </div>
               <div>
                 <dt>
-                  <Phone size={14} /> โทรศัพท์ / WhatsApp
+                  <Phone size={14} /> {tx('Phone / WhatsApp', 'โทรศัพท์ / WhatsApp')}
                 </dt>
-                <dd className={/ไม่เปิดเผย|ไม่แสดง/.test(lead.phone) ? 'is-muted' : ''}>{lead.phone}</dd>
+                <dd className={phoneMuted ? 'is-muted' : ''}>{lead.phone}</dd>
               </div>
               <div>
                 <dt>
-                  <Globe2 size={14} /> เว็บไซต์บริษัท
+                  <Globe2 size={14} /> {tx('Company website', 'เว็บไซต์บริษัท')}
                 </dt>
-                <dd className={/ไม่เปิดเผย/.test(lead.website) ? 'is-muted' : ''}>{lead.website}</dd>
+                <dd className={websiteMuted ? 'is-muted' : ''}>{lead.website}</dd>
               </div>
               <div>
                 <dt>
-                  <MessageSquareText size={14} /> ช่องทางที่ใช้ได้จริง
+                  <MessageSquareText size={14} /> {tx('Working channel', 'ช่องทางที่ใช้ได้จริง')}
                 </dt>
                 <dd>{lead.contactChannel}</dd>
               </div>
             </dl>
             <p className="detail-disclaimer">
-              เราไม่เติมอีเมล เบอร์โทร หรือชื่อบุคคลที่ไม่ได้ปรากฏในแหล่งข้อมูลสาธารณะ — หากต้องการติดต่อโดยตรง ให้ขอข้อมูลผ่านช่องทางแพลตฟอร์มด้านบน
+              {tx(
+                'We never add emails, phone numbers or names that do not appear in the public source. To contact the buyer directly, request the details through the platform channel above.',
+                'เราไม่เติมอีเมล เบอร์โทร หรือชื่อบุคคลที่ไม่ได้ปรากฏในแหล่งข้อมูลสาธารณะ — หากต้องการติดต่อโดยตรง ให้ขอข้อมูลผ่านช่องทางแพลตฟอร์มด้านบน',
+              )}
             </p>
           </section>
         </div>
@@ -281,7 +304,7 @@ export default function LeadDetailModal({
         <div className="lead-detail__cols">
           <section className="detail-panel">
             <h3>
-              <CheckCircle2 size={17} /> สิ่งที่ต้องตรวจสอบก่อนเสนอราคา{' '}
+              <CheckCircle2 size={17} /> {tx('Check before quoting', 'สิ่งที่ต้องตรวจสอบก่อนเสนอราคา')}{' '}
               <span className="panel-count">
                 {doneCount}/{lead.diligence.length}
               </span>
@@ -299,7 +322,7 @@ export default function LeadDetailModal({
 
           <section className="detail-panel">
             <h3>
-              <AlertTriangle size={17} /> ความเสี่ยงและข้อจำกัด
+              <AlertTriangle size={17} /> {tx('Risks and limitations', 'ความเสี่ยงและข้อจำกัด')}
             </h3>
             <ul className="risk-list">
               {lead.riskFlags.map((flag) => (
@@ -310,16 +333,16 @@ export default function LeadDetailModal({
             </ul>
             <div className="source-box">
               <div>
-                <span>แหล่งที่มาของข้อมูล</span>
+                <span>{tx('Data source', 'แหล่งที่มาของข้อมูล')}</span>
                 <strong>
                   {lead.sourceName} · Ref {lead.sourceId}
                 </strong>
                 <small>
-                  ประกาศ {formatDateEn(lead.postedDate)} · ค้นหา {formatDateEn(lead.foundDate)}
+                  {tx('Posted', 'ประกาศ')} {date(lead.postedDate)} · {tx('Checked', 'ค้นหา')} {date(lead.foundDate)}
                 </small>
               </div>
               <a href={lead.sourceUrl} target="_blank" rel="noreferrer" className="source-box__link">
-                เปิดต้นฉบับ <Globe2 size={14} />
+                {tx('Open source', 'เปิดต้นฉบับ')} <Globe2 size={14} />
               </a>
             </div>
           </section>
@@ -327,7 +350,7 @@ export default function LeadDetailModal({
 
         <section className="detail-panel score-panel">
           <h3>
-            <Target size={17} /> องค์ประกอบคะแนนโอกาส (Full score 100)
+            <Target size={17} /> {tx('Opportunity score components (full score 100)', 'องค์ประกอบคะแนนโอกาส (Full score 100)')}
           </h3>
           <div className="score-bars">
             {scoreLabels.map((s) => (
@@ -346,7 +369,10 @@ export default function LeadDetailModal({
             ))}
           </div>
           <p className="panel-footnote">
-            คะแนนนี้เป็นเกณฑ์ภายในของ ShopP2P เพื่อจัดลำดับความสำคัญในการติดตาม ไม่ใช่การรับประกันคำสั่งซื้อ และไม่ใช่คะแนนความน่าเชื่อถืออย่างเป็นทางการจากแพลตฟอร์มต้นทาง
+            {tx(
+              'This score is ShopP2P’s internal prioritisation heuristic. It is not a guarantee of orders and not an official trust score from the source platform.',
+              'คะแนนนี้เป็นเกณฑ์ภายในของ ShopP2P เพื่อจัดลำดับความสำคัญในการติดตาม ไม่ใช่การรับประกันคำสั่งซื้อ และไม่ใช่คะแนนความน่าเชื่อถืออย่างเป็นทางการจากแพลตฟอร์มต้นทาง',
+            )}
           </p>
         </section>
 
@@ -354,10 +380,20 @@ export default function LeadDetailModal({
           <div className="danger-note">
             <ShieldAlert size={20} />
             <div>
-              <strong>มีสัญญาณความเสี่ยง: {lead.status === 'expired' ? 'ประกาศหมดอายุและมีรีวิวเชิงลบ' : 'มีรีวิวกล่าวหาว่าเรียกเก็บค่าธรรมเนียมล่วงหน้า'}</strong>
+              <strong>
+                {lang === 'th'
+                  ? `มีสัญญาณความเสี่ยง: ${
+                      lead.status === 'expired' ? 'ประกาศหมดอายุและมีรีวิวเชิงลบ' : 'มีรีวิวกล่าวหาว่าเรียกเก็บค่าธรรมเนียมล่วงหน้า'
+                    }`
+                  : `Risk signal: ${
+                      lead.status === 'expired' ? 'expired listing with a negative review' : 'review alleges an upfront fee request'
+                    }`}
+              </strong>
               <p>
-                ห้ามโอนเงินมัดจำ ค่าธรรมเนียมประมูล หรือค่าเอกสารใด ๆ ก่อนตรวจสอบนิติบุคคลและหลักฐานการค้าให้ครบถ้วน
-                หากไม่สามารถยืนยันตัวตนได้ ให้ข้ามประกาศนี้
+                {tx(
+                  'Never pay a deposit, tender fee or document fee before completing entity and trade-evidence checks. If identity cannot be verified, skip this listing.',
+                  'ห้ามโอนเงินมัดจำ ค่าธรรมเนียมประมูล หรือค่าเอกสารใด ๆ ก่อนตรวจสอบนิติบุคคลและหลักฐานการค้าให้ครบถ้วน หากไม่สามารถยืนยันตัวตนได้ ให้ข้ามประกาศนี้',
+                )}
               </p>
             </div>
           </div>

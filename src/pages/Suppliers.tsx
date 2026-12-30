@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
-  BadgeCheck,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -14,28 +13,43 @@ import {
   Factory,
   FileSearch,
   Globe2,
-  Info,
   Layers,
   ListChecks,
   MapPin,
   Search,
   ShieldAlert,
   ShieldCheck,
-  Ship,
   Sparkles,
   Target,
   X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
+import { useI18n } from '../i18n';
 import {
-  platforms,
-  sourcingIcons,
-  supplierNeeds,
-  supplierRedFlags,
-  verificationChecks,
-  workflowSteps,
+  platforms as platformsTh,
+  supplierNeeds as supplierNeedsTh,
+  supplierRedFlags as supplierRedFlagsTh,
+  verificationChecks as verificationChecksTh,
+  workflowSteps as workflowStepsTh,
 } from '../data/suppliers';
-import { leads } from '../data/leads';
+import {
+  platformsEn,
+  supplierNeedsEn,
+  supplierRedFlagsEn,
+  verificationChecksEn,
+  workflowStepsEn,
+} from '../data/suppliersEn';
+
+const rfqCategoryByNeed: Record<string, string> = {
+  pulses: 'Agriculture & Food',
+  cardamom: 'Agriculture & Food',
+  cashew: 'Agriculture & Food',
+  barley: 'Agriculture & Food',
+  foam: 'Machinery & Equipment',
+  solar: 'Energy & Solar',
+  packaging: 'Packaging & Printing',
+  tuna: 'Other',
+};
 
 const genericRfq = `Subject: RFQ — [Product] — [Quantity] — [Destination]
 
@@ -67,16 +81,23 @@ Best regards,
 
 export default function Suppliers() {
   const { showToast, openRfq } = useApp();
+  const { lang, tx } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const qParam = searchParams.get('q') || '';
   const [input, setInput] = useState(qParam);
   const [activeQuery, setActiveQuery] = useState(qParam);
   const [copied, setCopied] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(supplierNeeds[0]?.id ?? null);
+  const [expanded, setExpanded] = useState<string | null>(supplierNeedsTh[0]?.id ?? null);
+
+  const platforms = lang === 'th' ? platformsTh : platformsEn;
+  const supplierNeeds = lang === 'th' ? supplierNeedsTh : supplierNeedsEn;
+  const workflowSteps = lang === 'th' ? workflowStepsTh : workflowStepsEn;
+  const verificationChecks = lang === 'th' ? verificationChecksTh : verificationChecksEn;
+  const supplierRedFlags = lang === 'th' ? supplierRedFlagsTh : supplierRedFlagsEn;
 
   useEffect(() => {
-    document.title = 'Supplier Discovery & Verification | ShopP2P';
-  }, []);
+    document.title = tx('Supplier Discovery & Verification | ShopP2P', 'ค้นหาซัพพลายเออร์และตรวจสอบ | ShopP2P');
+  }, [lang, tx]);
 
   useEffect(() => {
     setInput(qParam);
@@ -90,7 +111,7 @@ export default function Suppliers() {
       const hay = `${n.product} ${n.category} ${n.keywords.join(' ')} ${n.clusters.join(' ')}`.toLowerCase();
       return words.some((w) => hay.includes(w));
     });
-  }, [activeQuery]);
+  }, [activeQuery, supplierNeeds]);
 
   const submitSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -115,10 +136,10 @@ export default function Suppliers() {
     try {
       await navigator.clipboard.writeText(genericRfq);
       setCopied(true);
-      showToast('คัดลอกเทมเพลต RFQ ซัพพลายเออร์แล้ว');
+      showToast(tx('Supplier RFQ template copied.', 'คัดลอกเทมเพลต RFQ ซัพพลายเออร์แล้ว'));
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      showToast('คัดลอกไม่สำเร็จ — กรุณาเลือกข้อความในช่องแล้วคัดลอกด้วยตนเอง');
+      showToast(tx('Copy failed — select the text and copy it manually.', 'คัดลอกไม่สำเร็จ — กรุณาเลือกข้อความในช่องแล้วคัดลอกด้วยตนเอง'));
     }
   };
 
@@ -128,47 +149,57 @@ export default function Suppliers() {
         <div className="page-hero__pattern" aria-hidden="true" />
         <div className="container page-hero__inner">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/">Home</Link>
+            <Link to="/">{tx('Home', 'หน้าแรก')}</Link>
             <span>/</span>
-            <span>Supplier Discovery</span>
+            <span>{tx('Supplier Discovery', 'ค้นหาซัพพลายเออร์')}</span>
           </nav>
           <div className="page-hero__grid">
             <div className="page-hero__copy">
               <span className="eyebrow eyebrow--light">
-                <Factory size={14} /> Supplier discovery &amp; verification
+                <Factory size={14} /> {tx('Supplier discovery & verification', 'ค้นหาและตรวจสอบซัพพลายเออร์')}
               </span>
               <h1>
-                ค้นหาโรงงาน ผู้ผลิต และผู้ส่งออก
-                <small>ที่จับคู่กับความต้องการซื้อจริง — พร้อมวิธีตรวจสอบก่อนจ่ายเงิน</small>
+                {tx('Find factories, manufacturers and exporters', 'ค้นหาโรงงาน ผู้ผลิต และผู้ส่งออก')}
+                <small>
+                  {tx(
+                    'matched to real buying demand — with a verification process before you pay',
+                    'ที่จับคู่กับความต้องการซื้อจริง — พร้อมวิธีตรวจสอบก่อนจ่ายเงิน',
+                  )}
+                </small>
               </h1>
               <p>
-                เราไม่สร้างรายชื่อซัพพลายเออร์ขึ้นเอง แต่ให้เครื่องมือที่ใช้ได้จริง: แพลตฟอร์มที่เชื่อถือได้
-                คลัสเตอร์แหล่งผลิตตามสินค้า เอกสารที่ต้องขอ และเช็กลิสต์ตรวจโรงงานก่อนสั่งซื้อ
+                {tx(
+                  'We do not invent supplier names. Instead you get practical tools: trusted marketplaces, manufacturing clusters by product, the documents to request and a factory-check checklist before ordering.',
+                  'เราไม่สร้างรายชื่อซัพพลายเออร์ขึ้นเอง แต่ให้เครื่องมือที่ใช้ได้จริง: แพลตฟอร์มที่เชื่อถือได้ คลัสเตอร์แหล่งผลิตตามสินค้า เอกสารที่ต้องขอ และเช็กลิสต์ตรวจโรงงานก่อนสั่งซื้อ',
+                )}
               </p>
               <form className="supplier-search" onSubmit={submitSearch}>
                 <Search size={18} />
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="ค้นหาสินค้าที่ต้องการจัดหา เช่น solar panels, pulses, packaging…"
-                  aria-label="Search supplier sourcing briefs"
+                  placeholder={tx(
+                    'Search the product you need to source — e.g. solar panels, pulses, packaging…',
+                    'ค้นหาสินค้าที่ต้องการจัดหา เช่น solar panels, pulses, packaging…',
+                  )}
+                  aria-label={tx('Search supplier sourcing briefs', 'ค้นหา sourcing brief ของซัพพลายเออร์')}
                 />
                 {input && (
-                  <button type="button" onClick={clearSearch} aria-label="Clear search">
+                  <button type="button" onClick={clearSearch} aria-label={tx('Clear search', 'ล้างการค้นหา')}>
                     <X size={16} />
                   </button>
                 )}
-                <button type="submit">ค้นหา</button>
+                <button type="submit">{tx('Search', 'ค้นหา')}</button>
               </form>
               <div className="page-hero__meta">
                 <span>
-                  <CheckCircle2 size={14} /> 10 แพลตฟอร์มที่คัดสรร
+                  <CheckCircle2 size={14} /> {tx('10 curated platforms', '10 แพลตฟอร์มที่คัดสรร')}
                 </span>
                 <span>
-                  <CheckCircle2 size={14} /> 8 sourcing briefs ตามกลุ่มสินค้า
+                  <CheckCircle2 size={14} /> {tx('8 sourcing briefs by product group', '8 sourcing briefs ตามกลุ่มสินค้า')}
                 </span>
                 <span>
-                  <CheckCircle2 size={14} /> ไม่มีรายชื่อโรงงานสมมติ
+                  <CheckCircle2 size={14} /> {tx('No made-up factory names', 'ไม่มีรายชื่อโรงงานสมมติ')}
                 </span>
               </div>
             </div>
@@ -176,19 +207,19 @@ export default function Suppliers() {
               <div className="hero-side-card__icon">
                 <ShieldCheck size={26} />
               </div>
-              <h3>หลักการเลือกซัพพลายเออร์ของเรา</h3>
+              <h3>{tx('How we choose a supplier', 'หลักการเลือกซัพพลายเออร์ของเรา')}</h3>
               <ul>
                 <li>
-                  <Check size={15} /> ตรวจนิติบุคคลและบัญชีธนาคารก่อนจ่ายเงินทุกครั้ง
+                  <Check size={15} /> {tx('Verify the legal entity and bank account before every payment', 'ตรวจนิติบุคคลและบัญชีธนาคารก่อนจ่ายเงินทุกครั้ง')}
                 </li>
                 <li>
-                  <Check size={15} /> ขอวิดีโอโรงงานสดหรือจ้างบุคคลที่สามเข้าตรวจ
+                  <Check size={15} /> {tx('Ask for a live factory video or commission a third-party audit', 'ขอวิดีโอโรงงานสดหรือจ้างบุคคลที่สามเข้าตรวจ')}
                 </li>
                 <li>
-                  <Check size={15} /> เริ่มจากออเดอร์ทดลองก่อนขยายปริมาณ
+                  <Check size={15} /> {tx('Start with a trial order before scaling volume', 'เริ่มจากออเดอร์ทดลองก่อนขยายปริมาณ')}
                 </li>
                 <li>
-                  <Check size={15} /> เก็บเอกสารทุกฉบับให้ตรงชื่อคู่สัญญาและสินค้า
+                  <Check size={15} /> {tx('Keep every document consistent with the contract party and product', 'เก็บเอกสารทุกฉบับให้ตรงชื่อคู่สัญญาและสินค้า')}
                 </li>
               </ul>
             </div>
@@ -201,12 +232,14 @@ export default function Suppliers() {
         <div className="container">
           <div className="section-head section-head--center">
             <span className="eyebrow eyebrow--red">
-              <Globe2 size={14} /> Where to search
+              <Globe2 size={14} /> {tx('Where to search', 'ค้นหาที่ไหน')}
             </span>
-            <h2>แพลตฟอร์มค้นหาซัพพลายเออร์ที่ใช้ได้จริง</h2>
+            <h2>{tx('Supplier marketplaces that actually work', 'แพลตฟอร์มค้นหาซัพพลายเออร์ที่ใช้ได้จริง')}</h2>
             <p>
-              ทุกแพลตฟอร์มด้านล่างเป็นเว็บไซต์จริง เราไม่ได้เป็นเจ้าของหรือได้รับค่าคอมมิชชัน
-              ค่าใช้จ่ายและเงื่อนไขการเข้าถึงอาจเปลี่ยนแปลง — โปรดตรวจสอบบนหน้าทางการก่อนสมัครหรือชำระเงิน
+              {tx(
+                'Every platform below is a real website. We do not own them or earn commission from them. Access rules and fees can change — always check the official page before registering or paying.',
+                'ทุกแพลตฟอร์มด้านล่างเป็นเว็บไซต์จริง เราไม่ได้เป็นเจ้าของหรือได้รับค่าคอมมิชชัน ค่าใช้จ่ายและเงื่อนไขการเข้าถึงอาจเปลี่ยนแปลง — โปรดตรวจสอบบนหน้าทางการก่อนสมัครหรือชำระเงิน',
+              )}
             </p>
           </div>
 
@@ -223,26 +256,26 @@ export default function Suppliers() {
                       <MapPin size={12} /> {p.region}
                     </span>
                   </div>
-                  {p.featured && <em className="platform-badge">แนะนำสำหรับผู้เริ่มต้น</em>}
+                  {p.featured && <em className="platform-badge">{tx('Good for beginners', 'แนะนำสำหรับผู้เริ่มต้น')}</em>}
                 </div>
                 <dl>
                   <div>
-                    <dt>เหมาะกับ</dt>
+                    <dt>{tx('Best for', 'เหมาะกับ')}</dt>
                     <dd>{p.bestFor}</dd>
                   </div>
                   <div>
-                    <dt>การเข้าถึง &amp; ค่าใช้จ่าย</dt>
+                    <dt>{tx('Access & cost', 'การเข้าถึง & ค่าใช้จ่าย')}</dt>
                     <dd>{p.access}</dd>
                   </div>
                   <div className="platform-caution">
                     <dt>
-                      <AlertTriangle size={13} /> ข้อควรระวัง
+                      <AlertTriangle size={13} /> {tx('Watch out', 'ข้อควรระวัง')}
                     </dt>
                     <dd>{p.caution}</dd>
                   </div>
                 </dl>
                 <a href={p.url} target="_blank" rel="noreferrer" className="platform-link">
-                  เปิด {p.name} <ExternalLink size={14} />
+                  {tx(`Open ${p.name}`, `เปิด ${p.name}`)} <ExternalLink size={14} />
                 </a>
               </article>
             ))}
@@ -256,24 +289,23 @@ export default function Suppliers() {
           <div className="section-head section-head--inline">
             <div>
               <span className="eyebrow eyebrow--red">
-                <FileSearch size={14} /> Sourcing briefs
+                <FileSearch size={14} /> {tx('Sourcing briefs', 'ข้อมูลการจัดหา')}
               </span>
               <h2>
-                {activeQuery ? (
-                  <>
-                    แหล่งผลิตที่แนะนำสำหรับ “{activeQuery}”
-                  </>
-                ) : (
-                  'แหล่งผลิตและเอกสารที่ต้องขอ แยกตามสินค้า'
-                )}
+                {activeQuery
+                  ? tx(`Recommended sourcing clusters for “${activeQuery}”`, `แหล่งผลิตที่แนะนำสำหรับ “${activeQuery}”`)
+                  : tx('Sourcing clusters and documents to request, by product', 'แหล่งผลิตและเอกสารที่ต้องขอ แยกตามสินค้า')}
               </h2>
               <p>
-                ข้อมูลเชิงแหล่งผลิตเป็นความรู้ทั่วไปของอุตสาหกรรม ไม่ใช่รายชื่อโรงงานเฉพาะเจาะจง — ใช้เป็นแนวทางตั้งคำถามและคัดกรองซัพพลายเออร์
+                {tx(
+                  'Cluster information is general industry knowledge, not a list of specific factories — use it to ask better questions and screen suppliers.',
+                  'ข้อมูลเชิงแหล่งผลิตเป็นความรู้ทั่วไปของอุตสาหกรรม ไม่ใช่รายชื่อโรงงานเฉพาะเจาะจง — ใช้เป็นแนวทางตั้งคำถามและคัดกรองซัพพลายเออร์',
+                )}
               </p>
             </div>
             {activeQuery && (
               <button type="button" className="btn btn--ghost btn--sm" onClick={clearSearch}>
-                <X size={14} /> ล้างการค้นหา
+                <X size={14} /> {tx('Clear search', 'ล้างการค้นหา')}
               </button>
             )}
           </div>
@@ -283,21 +315,23 @@ export default function Suppliers() {
               <div className="empty-state__icon">
                 <FileSearch size={28} />
               </div>
-              <h3>ยังไม่มี sourcing brief สำหรับ “{activeQuery}”</h3>
+              <h3>{tx(`No sourcing brief for “${activeQuery}” yet`, `ยังไม่มี sourcing brief สำหรับ “${activeQuery}”`)}</h3>
               <p>
-                ลองค้นหาด้วยคำใกล้เคียง เช่น pulses, cashew, solar, packaging, foam machine, barley, cardamom หรือ tuna
-                — หรือใช้แพลตฟอร์มด้านบนเพื่อค้นหาซัพพลายเออร์จริง แล้วนำ RFQ ไปปรับใช้ได้ทันที
+                {tx(
+                  'Try a close term such as pulses, cashew, solar, packaging, foam machine, barley, cardamom or tuna — or use the platforms above to find real suppliers and adapt the RFQ template.',
+                  'ลองค้นหาด้วยคำใกล้เคียง เช่น pulses, cashew, solar, packaging, foam machine, barley, cardamom หรือ tuna — หรือใช้แพลตฟอร์มด้านบนเพื่อค้นหาซัพพลายเออร์จริง แล้วนำ RFQ ไปปรับใช้ได้ทันที',
+                )}
               </p>
               <div>
                 <button type="button" className="btn btn--primary" onClick={clearSearch}>
-                  ดู brief ทั้ง 8 กลุ่ม
+                  {tx('View all 8 briefs', 'ดู brief ทั้ง 8 กลุ่ม')}
                 </button>
                 <button
                   type="button"
                   className="btn btn--ghost"
-                  onClick={() => openRfq({ product: activeQuery, note: 'ต้องการจัดหาซัพพลายเออร์สำหรับสินค้านี้' })}
+                  onClick={() => openRfq({ product: activeQuery, note: tx('Looking for suppliers for this product.', 'ต้องการจัดหาซัพพลายเออร์สำหรับสินค้านี้') })}
                 >
-                  <Target size={15} /> สร้าง RFQ สำหรับ {activeQuery}
+                  <Target size={15} /> {tx(`Create an RFQ for ${activeQuery}`, `สร้าง RFQ สำหรับ ${activeQuery}`)}
                 </button>
               </div>
             </div>
@@ -332,7 +366,7 @@ export default function Suppliers() {
                       <div className="brief-card__body">
                         <div className="brief-block">
                           <h4>
-                            <MapPin size={15} /> คลัสเตอร์แหล่งผลิตที่ควรพิจารณา
+                            <MapPin size={15} /> {tx('Manufacturing clusters to consider', 'คลัสเตอร์แหล่งผลิตที่ควรพิจารณา')}
                           </h4>
                           <div className="cluster-chips">
                             {need.clusters.map((c) => (
@@ -343,7 +377,7 @@ export default function Suppliers() {
                         <div className="brief-grid">
                           <div className="brief-block">
                             <h4>
-                              <ClipboardCheck size={15} /> เอกสารสำคัญที่ต้องขอ
+                              <ClipboardCheck size={15} /> {tx('Key documents to request', 'เอกสารสำคัญที่ต้องขอ')}
                             </h4>
                             <ul className="check-list check-list--compact">
                               {need.mustHave.map((m) => (
@@ -355,7 +389,7 @@ export default function Suppliers() {
                           </div>
                           <div className="brief-block">
                             <h4>
-                              <ListChecks size={15} /> จุดตรวจคุณภาพ (QC)
+                              <ListChecks size={15} /> {tx('Quality control checks', 'จุดตรวจคุณภาพ (QC)')}
                             </h4>
                             <ul className="dot-list">
                               {need.qc.map((q) => (
@@ -365,7 +399,7 @@ export default function Suppliers() {
                             <div className="proof-box">
                               <ShieldCheck size={17} />
                               <p>
-                                <strong>หลักฐานที่ควรได้ก่อนตัดสินใจ:</strong> {need.proof}
+                                <strong>{tx('Evidence to get before deciding:', 'หลักฐานที่ควรได้ก่อนตัดสินใจ:')}</strong> {need.proof}
                               </p>
                             </div>
                           </div>
@@ -374,12 +408,21 @@ export default function Suppliers() {
                           <button
                             type="button"
                             className="btn btn--primary btn--sm"
-                            onClick={() => openRfq({ product: need.product, category: need.category, note: `ต้องการซัพพลายเออร์: ${need.product} — เอกสารที่ต้องขอ: ${need.mustHave[0]}` })}
+                            onClick={() =>
+                              openRfq({
+                                product: need.product,
+                                category: rfqCategoryByNeed[need.id] || 'Other',
+                                note:
+                                  lang === 'th'
+                                    ? `ต้องการซัพพลายเออร์: ${need.product} — เอกสารที่ต้องขอ: ${need.mustHave[0]}`
+                                    : `Looking for suppliers: ${need.product} — required document: ${need.mustHave[0]}`,
+                              })
+                            }
                           >
-                            <Sparkles size={15} /> สร้าง RFQ สำหรับสินค้านี้
+                            <Sparkles size={15} /> {tx('Create an RFQ for this product', 'สร้าง RFQ สำหรับสินค้านี้')}
                           </button>
                           <Link to={`/buyer-leads?q=${encodeURIComponent(need.keywords[0])}`} className="btn btn--ghost btn--sm">
-                            ดูความต้องการซื้อที่เกี่ยวข้อง <ArrowRight size={15} />
+                            {tx('See related buying requests', 'ดูความต้องการซื้อที่เกี่ยวข้อง')} <ArrowRight size={15} />
                           </Link>
                         </div>
                       </div>
@@ -397,10 +440,15 @@ export default function Suppliers() {
         <div className="container">
           <div className="section-head section-head--center">
             <span className="eyebrow eyebrow--red">
-              <Ship size={14} /> From search to first shipment
+              <ShieldCheck size={14} /> {tx('From search to first shipment', 'ตั้งแต่ค้นหาจนถึงการส่งมอบครั้งแรก')}
             </span>
-            <h2>ขั้นตอนคัดเลือกและตรวจสอบซัพพลายเออร์ 7 ขั้น</h2>
-            <p>ทำตามลำดับ อย่าข้ามขั้นตรวจสอบเพียงเพราะต้องการให้ทันดีล — ความเสียหายจากการจ่ายเงินผิดคนสูงกว่าค่าเสียเวลาหลายเท่า</p>
+            <h2>{tx('7 steps to select and verify a supplier', 'ขั้นตอนคัดเลือกและตรวจสอบซัพพลายเออร์ 7 ขั้น')}</h2>
+            <p>
+              {tx(
+                'Follow the order and do not skip verification just to move faster — paying the wrong party costs far more than the time you save.',
+                'ทำตามลำดับ อย่าข้ามขั้นตรวจสอบเพียงเพราะต้องการให้ทันดีล — ความเสียหายจากการจ่ายเงินผิดคนสูงกว่าค่าเสียเวลาหลายเท่า',
+              )}
+            </p>
           </div>
           <div className="workflow-grid">
             {workflowSteps.map((s, i) => (
@@ -427,10 +475,15 @@ export default function Suppliers() {
             <div className="checks-main">
               <div className="section-head">
                 <span className="eyebrow eyebrow--red">
-                  <ClipboardCheck size={14} /> Supplier due diligence
+                  <ClipboardCheck size={14} /> {tx('Supplier due diligence', 'การตรวจสอบซัพพลายเออร์')}
                 </span>
-                <h2>เช็กลิสต์ตรวจซัพพลายเออร์ก่อนจ่ายเงิน</h2>
-                <p>ใช้รายการนี้เป็นไฟล์ทำงานร่วมกับทีมจัดซื้อหรือที่ปรึกษา กฎง่าย ๆ คือ “ชื่อในสัญญา ชื่อบัญชี และชื่อผู้ออกใบรับรอง ต้องตรงกัน”</p>
+                <h2>{tx('Supplier checklist before you pay', 'เช็กลิสต์ตรวจซัพพลายเออร์ก่อนจ่ายเงิน')}</h2>
+                <p>
+                  {tx(
+                    'Use this as a working file with your purchasing team or adviser. The simple rule: the name on the contract, the bank account and the certificate issuer must all match.',
+                    'ใช้รายการนี้เป็นไฟล์ทำงานร่วมกับทีมจัดซื้อหรือที่ปรึกษา กฎง่าย ๆ คือ “ชื่อในสัญญา ชื่อบัญชี และชื่อผู้ออกใบรับรอง ต้องตรงกัน”',
+                  )}
+                </p>
               </div>
               <div className="checks-grid">
                 {verificationChecks.map((group) => (
@@ -456,7 +509,7 @@ export default function Suppliers() {
                 <ShieldAlert size={22} />
                 <div>
                   <span>STOP &amp; VERIFY</span>
-                  <h3>สัญญาณอันตรายจากซัพพลายเออร์</h3>
+                  <h3>{tx('Supplier red flags', 'สัญญาณอันตรายจากซัพพลายเออร์')}</h3>
                 </div>
               </div>
               <ul>
@@ -467,7 +520,10 @@ export default function Suppliers() {
                 ))}
               </ul>
               <p>
-                หากพบข้อใดข้อหนึ่ง: หยุดเจรจา เก็บหลักฐานเป็นลายลักษณ์อักษร และตรวจสอบผ่านช่องทางอิสระ (เว็บไซต์ทางการ โทรศัพท์บริษัท ทะเบียนพาณิชย์ หรือธนาคาร) ก่อนดำเนินการต่อ
+                {tx(
+                  'If you see any of these: pause, keep written evidence and verify through independent channels (official website, company phone, company registry or bank) before continuing.',
+                  'หากพบข้อใดข้อหนึ่ง: หยุดเจรจา เก็บหลักฐานเป็นลายลักษณ์อักษร และตรวจสอบผ่านช่องทางอิสระ (เว็บไซต์ทางการ โทรศัพท์บริษัท ทะเบียนพาณิชย์ หรือธนาคาร) ก่อนดำเนินการต่อ',
+                )}
               </p>
             </aside>
           </div>
@@ -480,26 +536,29 @@ export default function Suppliers() {
           <div className="rfq-template">
             <div className="rfq-template__copy">
               <span className="eyebrow eyebrow--light">
-                <Sparkles size={14} /> Copy-ready template
+                <Sparkles size={14} /> {tx('Copy-ready template', 'เทมเพลตพร้อมคัดลอก')}
               </span>
-              <h2>เทมเพลต RFQ ซัพพลายเออร์ (ภาษาอังกฤษ)</h2>
+              <h2>{tx('Supplier RFQ template (English)', 'เทมเพลต RFQ ซัพพลายเออร์ (ภาษาอังกฤษ)')}</h2>
               <p>
-                ส่งข้อความเดียวกันนี้ให้ซัพพลายเออร์ทุกเจ้าโดยแก้เฉพาะวงเล็บเหลี่ยม เพื่อให้ได้ใบเสนอราคาในรูปแบบเดียวกันและเปรียบเทียบได้จริง
+                {tx(
+                  'Send the same message to every supplier, editing only the bracketed fields, so every quotation comes back in a comparable format.',
+                  'ส่งข้อความเดียวกันนี้ให้ซัพพลายเออร์ทุกเจ้าโดยแก้เฉพาะวงเล็บเหลี่ยม เพื่อให้ได้ใบเสนอราคาในรูปแบบเดียวกันและเปรียบเทียบได้จริง',
+                )}
               </p>
               <ul>
                 <li>
-                  <Check size={15} /> ระบุสเปก ปริมาณ Incoterms และวันส่งมอบ
+                  <Check size={15} /> {tx('State specification, quantity, Incoterms and delivery date', 'ระบุสเปก ปริมาณ Incoterms และวันส่งมอบ')}
                 </li>
                 <li>
-                  <Check size={15} /> ขอราคา MOQ lead time ใบรับรอง และเงื่อนไขตัวอย่าง
+                  <Check size={15} /> {tx('Ask for price, MOQ, lead time, certificates and sample terms', 'ขอราคา MOQ lead time ใบรับรอง และเงื่อนไขตัวอย่าง')}
                 </li>
                 <li>
-                  <Check size={15} /> ประกาศว่ากำลังพิจารณาออเดอร์ทดลองและระยะยาว
+                  <Check size={15} /> {tx('Signal that a trial order and long-term supply are possible', 'ประกาศว่ากำลังพิจารณาออเดอร์ทดลองและระยะยาว')}
                 </li>
               </ul>
               <button type="button" className="btn btn--white" onClick={copyRfq}>
                 {copied ? <Check size={16} /> : <Copy size={16} />}
-                {copied ? 'คัดลอกแล้ว' : 'คัดลอกเทมเพลต RFQ'}
+                {copied ? tx('Copied', 'คัดลอกแล้ว') : tx('Copy RFQ template', 'คัดลอกเทมเพลต RFQ')}
               </button>
             </div>
             <div className="rfq-template__pre">
@@ -507,7 +566,7 @@ export default function Suppliers() {
                 <span>
                   <ClipboardCopy size={15} /> Supplier RFQ — English
                 </span>
-                <em>{leads.length} buyer leads in our live report</em>
+                <em>{tx('13 buyer leads in our live report', '13 ประกาศซื้อในรายงานสดของเรา')}</em>
               </div>
               <pre>{genericRfq}</pre>
             </div>
@@ -519,15 +578,25 @@ export default function Suppliers() {
         <div className="container">
           <div className="next-band">
             <div>
-              <h2>มีซัพพลายเออร์ที่ผ่านการคัดกรองแล้ว? ไปต่อที่ต้นทุนและสัญญา</h2>
-              <p>คำนวณต้นทุนนำเข้าถึงมือ ตรวจสอบเงื่อนไขชำระเงิน และดูเอกสารที่ต้องออกก่อนสั่งซื้อจริง</p>
+              <h2>
+                {tx(
+                  'Found a supplier worth screening? Move on to costs and contracts.',
+                  'มีซัพพลายเออร์ที่ผ่านการคัดกรองแล้ว? ไปต่อที่ต้นทุนและสัญญา',
+                )}
+              </h2>
+              <p>
+                {tx(
+                  'Calculate your landed cost, check payment terms and review the documents you need before placing the order.',
+                  'คำนวณต้นทุนนำเข้าถึงมือ ตรวจสอบเงื่อนไขชำระเงิน และดูเอกสารที่ต้องออกก่อนสั่งซื้อจริง',
+                )}
+              </p>
             </div>
             <div>
               <Link to="/trade-desk#calculator" className="btn btn--primary btn--lg">
-                คำนวณต้นทุนและกำไร <ArrowRight size={17} />
+                {tx('Calculate cost & profit', 'คำนวณต้นทุนและกำไร')} <ArrowRight size={17} />
               </Link>
               <Link to="/buyer-leads" className="btn btn--ghost btn--lg">
-                ดู Buyer Leads <ArrowRight size={17} />
+                {tx('View Buyer Leads', 'ดูประกาศซื้อ')} <ArrowRight size={17} />
               </Link>
             </div>
           </div>

@@ -15,7 +15,6 @@ import {
   Globe2,
   Info,
   LockKeyhole,
-  Mail,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -29,41 +28,50 @@ import {
 import LeadDetailModal from '../components/LeadDetailModal';
 import EmailModal from '../components/EmailModal';
 import { FOUND_DATE, leadCounts, leads, type Lead, type Verification } from '../data/leads';
-import { daysAgo, flagEmoji, formatDateTh } from '../lib/format';
+import { localizeLead } from '../data/leadsEn';
+import { daysAgo, flagEmoji, formatDateEn, formatDateTh } from '../lib/format';
 import { useApp } from '../AppContext';
+import { useI18n } from '../i18n';
 
 type SortKey = 'score' | 'newest';
 
-const categoryOptions = Array.from(new Set(leads.map((l) => l.category))).map((c) => ({
-  value: c,
-  label: leads.find((l) => l.category === c)?.categoryLabel || c,
-}));
-
 function VBadge({ lead, short = false }: { lead: Lead; short?: boolean }) {
+  const { tx } = useI18n();
   if (lead.verification === 'verified') {
     return (
       <span className="vbadge vbadge--verified">
-        <ShieldCheck size={13} /> {short ? 'Verified' : 'Platform verified'}
+        <ShieldCheck size={13} /> {short ? tx('Verified', 'ยืนยันแล้ว') : tx('Platform verified', 'แพลตฟอร์มยืนยัน')}
       </span>
     );
   }
   if (lead.verification === 'pending') {
     return (
       <span className="vbadge vbadge--pending">
-        <AlertTriangle size={13} /> {short ? 'Pending' : 'Need verification'}
+        <AlertTriangle size={13} /> {short ? tx('Pending', 'รอตรวจสอบ') : tx('Need verification', 'ต้องตรวจสอบ')}
       </span>
     );
   }
   return (
     <span className="vbadge vbadge--risk">
-      <ShieldAlert size={13} /> {lead.status === 'expired' ? 'Expired · risk' : 'High risk'}
+      <ShieldAlert size={13} />{' '}
+      {lead.status === 'expired' ? tx('Expired · risk', 'หมดอายุ · เสี่ยง') : tx('High risk', 'ความเสี่ยงสูง')}
     </span>
   );
 }
 
 export default function BuyerLeads() {
   const { showToast, openRfq } = useApp();
+  const { lang, tx } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const localizedLeads = useMemo(() => leads.map((l) => localizeLead(l, lang)), [lang]);
+  const categoryOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    localizedLeads.forEach((l) => {
+      if (!map.has(l.category)) map.set(l.category, l.categoryLabel);
+    });
+    return Array.from(map, ([value, label]) => ({ value, label }));
+  }, [localizedLeads]);
 
   const qParam = searchParams.get('q') || '';
   const categoryParam = searchParams.get('category') || 'all';
@@ -80,8 +88,11 @@ export default function BuyerLeads() {
   const [emailLead, setEmailLead] = useState<Lead | null>(null);
 
   useEffect(() => {
-    document.title = 'Buyer Leads — Live RFQ Report | ShopP2P';
-  }, []);
+    document.title = tx(
+      'Buyer Leads — Live RFQ Report | ShopP2P',
+      'ประกาศซื้อ — รายงาน RFQ ล่าสุด | ShopP2P',
+    );
+  }, [lang, tx]);
 
   useEffect(() => {
     try {
@@ -124,14 +135,14 @@ export default function BuyerLeads() {
     }
     showToast(
       willSave
-        ? 'บันทึกใน Pipeline แล้ว — รายการจะคงอยู่ในเบราว์เซอร์นี้'
-        : 'นำออกจาก Pipeline แล้ว',
+        ? tx('Saved to your pipeline — stored in this browser.', 'บันทึกใน Pipeline แล้ว — รายการจะคงอยู่ในเบราว์เซอร์นี้')
+        : tx('Removed from your pipeline.', 'นำออกจาก Pipeline แล้ว'),
     );
   };
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    let list = leads.filter((l) => {
+    let list = localizedLeads.filter((l) => {
       if (verification !== 'all' && l.verification !== verification) return false;
       if (category !== 'all' && l.category !== category) return false;
       if (source !== 'all' && l.sourceName !== source) return false;
@@ -148,10 +159,10 @@ export default function BuyerLeads() {
       return b.score - a.score || b.postedDate.localeCompare(a.postedDate);
     });
     return list;
-  }, [query, verification, category, source, savedOnly, saved, sort]);
+  }, [localizedLeads, query, verification, category, source, savedOnly, saved, sort]);
 
-  const selectedLead = selectedId ? leads.find((l) => l.id === selectedId) || null : null;
-  const selectedRank = selectedLead ? leads.findIndex((l) => l.id === selectedLead.id) + 1 : 0;
+  const selectedLead = selectedId ? localizedLeads.find((l) => l.id === selectedId) || null : null;
+  const selectedRank = selectedLead ? localizedLeads.findIndex((l) => l.id === selectedLead.id) + 1 : 0;
 
   const closeDetail = () => {
     setSelectedId(null);
@@ -183,10 +194,10 @@ export default function BuyerLeads() {
   };
 
   const filterChips: { id: 'all' | Verification; label: string; count: number }[] = [
-    { id: 'all', label: 'ทั้งหมด', count: leads.length },
-    { id: 'verified', label: 'Platform verified', count: leads.filter((l) => l.verification === 'verified').length },
-    { id: 'pending', label: 'ต้องตรวจสอบ', count: leads.filter((l) => l.verification === 'pending').length },
-    { id: 'risk', label: 'เสี่ยง / หมดอายุ', count: leads.filter((l) => l.verification === 'risk').length },
+    { id: 'all', label: tx('All', 'ทั้งหมด'), count: leads.length },
+    { id: 'verified', label: tx('Platform verified', 'แพลตฟอร์มยืนยัน'), count: leads.filter((l) => l.verification === 'verified').length },
+    { id: 'pending', label: tx('Need verification', 'ต้องตรวจสอบ'), count: leads.filter((l) => l.verification === 'pending').length },
+    { id: 'risk', label: tx('Risk / expired', 'เสี่ยง / หมดอายุ'), count: leads.filter((l) => l.verification === 'risk').length },
   ];
 
   const activeFilterCount =
@@ -202,64 +213,80 @@ export default function BuyerLeads() {
         <div className="page-hero__pattern" aria-hidden="true" />
         <div className="container page-hero__inner">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link to="/">Home</Link>
+            <Link to="/">{tx('Home', 'หน้าแรก')}</Link>
             <span>/</span>
-            <span>Buyer Leads</span>
+            <span>{tx('Buyer Leads', 'ประกาศซื้อ')}</span>
           </nav>
           <div className="page-hero__grid">
             <div className="page-hero__copy">
               <span className="eyebrow eyebrow--light">
-                <TrendingUp size={14} /> Global buyer intelligence · ค้นหาและตรวจสอบล่าสุด {formatDateTh(FOUND_DATE)}
+                <TrendingUp size={14} />{' '}
+                {tx(
+                  `Global buyer intelligence · last checked ${formatDateEn(FOUND_DATE)}`,
+                  `ข้อมูลผู้ซื้อทั่วโลก · ตรวจสอบล่าสุด ${formatDateTh(FOUND_DATE)}`,
+                )}
               </span>
               <h1>
-                Global Buyer Leads
-                <small>ตารางประกาศความต้องการซื้อที่คัดสรรพร้อมลิงก์ต้นฉบับ</small>
+                {tx('Global Buyer Leads', 'ประกาศความต้องการซื้อทั่วโลก')}
+                <small>
+                  {tx(
+                    'Curated buying requests with direct links to the original sources',
+                    'ตารางประกาศความต้องการซื้อที่คัดสรรพร้อมลิงก์ต้นฉบับ',
+                  )}
+                </small>
               </h1>
               <p>
-                เรียงลำดับจากโอกาสที่เป็นไปได้สูงสุด โดยพิจารณาความชัดเจนของความต้องการ ความสดใหม่ ขนาดออร์เดอร์
-                ความปลอดภัยของการชำระเงิน และสถานะการตรวจสอบบนแพลตฟอร์ม — ไม่มีการแต่งชื่อบริษัท อีเมล หรือคำสั่งซื้อขึ้นเอง
+                {tx(
+                  'Ranked by opportunity potential using requirement clarity, freshness, order-size fit, payment security and the platform verification status — no company names, emails or orders are invented.',
+                  'เรียงลำดับจากโอกาสที่เป็นไปได้สูงสุด โดยพิจารณาความชัดเจนของความต้องการ ความสดใหม่ ขนาดออร์เดอร์ ความปลอดภัยของการชำระเงิน และสถานะการตรวจสอบบนแพลตฟอร์ม — ไม่มีการแต่งชื่อบริษัท อีเมล หรือคำสั่งซื้อขึ้นเอง',
+                )}
               </p>
               <div className="page-hero__actions">
                 <a href="#lead-table" className="btn btn--white">
-                  <Filter size={16} /> ดูตารางจัดอันดับ
+                  <Filter size={16} /> {tx('View ranked table', 'ดูตารางจัดอันดับ')}
                 </a>
                 <a href="#methodology" className="btn btn--outline-light">
-                  <ShieldCheck size={16} /> วิธีตรวจสอบและให้คะแนน
+                  <ShieldCheck size={16} /> {tx('Verification & scoring method', 'วิธีตรวจสอบและให้คะแนน')}
                 </a>
               </div>
               <div className="page-hero__meta">
                 <span>
-                  <Clock3 size={14} /> วันที่ค้นหา: {formatDateTh(FOUND_DATE)}
+                  <Clock3 size={14} /> {tx('Search date:', 'วันที่ค้นหา:')} {lang === 'th' ? formatDateTh(FOUND_DATE) : formatDateEn(FOUND_DATE)}
                 </span>
                 <span>
-                  <Globe2 size={14} /> แหล่งข้อมูล: go4WorldBusiness + Freshdi
+                  <Globe2 size={14} /> {tx('Sources: go4WorldBusiness + Freshdi', 'แหล่งข้อมูล: go4WorldBusiness + Freshdi')}
                 </span>
                 <span>
-                  <LockKeyhole size={14} /> ไม่มีข้อมูลติดต่อใดถูกสร้างขึ้น
+                  <LockKeyhole size={14} /> {tx('No contact details invented', 'ไม่มีข้อมูลติดต่อใดถูกสร้างขึ้น')}
                 </span>
               </div>
             </div>
 
-            <div className="hero-stats" aria-label="Report summary">
+            <div className="hero-stats" aria-label={tx('Report summary', 'สรุปรายงาน')}>
               <div className="stat-card">
-                <span>ประกาศที่คัดสรร</span>
+                <span>{tx('Curated listings', 'ประกาศที่คัดสรร')}</span>
                 <strong>{leadCounts.total}</strong>
-                <small>ใน {new Set(leads.map((l) => l.category)).size} หมวดสินค้า</small>
+                <small>
+                  {tx(
+                    `Across ${new Set(leads.map((l) => l.category)).size} product categories`,
+                    `ใน ${new Set(leads.map((l) => l.category)).size} หมวดสินค้า`,
+                  )}
+                </small>
               </div>
               <div className="stat-card stat-card--green">
-                <span>Platform verified</span>
+                <span>{tx('Platform verified', 'แพลตฟอร์มยืนยัน')}</span>
                 <strong>{leadCounts.verifiedActive}</strong>
-                <small>ยังต้องทำ KYC ก่อนทำธุรกรรม</small>
+                <small>{tx('KYC still required before contracting', 'ยังต้องทำ KYC ก่อนทำธุรกรรม')}</small>
               </div>
               <div className="stat-card stat-card--amber">
-                <span>ต้องตรวจสอบตัวตน</span>
+                <span>{tx('Needs identity check', 'ต้องตรวจสอบตัวตน')}</span>
                 <strong>{leadCounts.pending}</strong>
-                <small>ข้อมูลไม่พอ / บัญชีไม่ผ่านการยืนยัน</small>
+                <small>{tx('Insufficient data / unverified account', 'ข้อมูลไม่พอ / บัญชีไม่ผ่านการยืนยัน')}</small>
               </div>
               <div className="stat-card stat-card--red">
-                <span>ติดธงความเสี่ยง</span>
+                <span>{tx('Flagged', 'ติดธงความเสี่ยง')}</span>
                 <strong>{leadCounts.flagged}</strong>
-                <small>รวมประกาศที่หมดอายุแล้ว</small>
+                <small>{tx('Includes expired listings', 'รวมประกาศที่หมดอายุแล้ว')}</small>
               </div>
             </div>
           </div>
@@ -271,13 +298,24 @@ export default function BuyerLeads() {
           <div className="callout callout--amber">
             <Info size={20} />
             <div>
-              <strong>อ่านก่อนติดต่อ:</strong> ทุกแถวคือประกาศสาธารณะ ณ วันที่ค้นหา ไม่ใช่การรับรองจาก ShopP2P
-              และไม่ใช่รายชื่อที่เราไปสอบถามมาเอง ผู้ซื้อส่วนใหญ่ถูกปิดชื่อบางส่วนและไม่แสดงอีเมล/เบอร์โทรบนหน้าเว็บ —
-              ต้องส่งข้อความผ่านแพลตฟอร์มต้นทาง (อาจต้องสมัครสมาชิกหรือซื้อแพ็กเกจ) ราคา ปริมาณ และสถานะอาจเปลี่ยนได้ทุกวัน
-              โปรดตรวจสอบซ้ำที่ลิงก์ต้นฉบับก่อนเสนอราคา
+              {lang === 'th' ? (
+                <>
+                  <strong>อ่านก่อนติดต่อ:</strong> ทุกแถวคือประกาศสาธารณะ ณ วันที่ค้นหา ไม่ใช่การรับรองจาก ShopP2P
+                  และไม่ใช่รายชื่อที่เราไปสอบถามมาเอง ผู้ซื้อส่วนใหญ่ถูกปิดชื่อบางส่วนและไม่แสดงอีเมล/เบอร์โทรบนหน้าเว็บ —
+                  ต้องส่งข้อความผ่านแพลตฟอร์มต้นทาง (อาจต้องสมัครสมาชิกหรือซื้อแพ็กเกจ) ราคา ปริมาณ และสถานะอาจเปลี่ยนได้ทุกวัน
+                  โปรดตรวจสอบซ้ำที่ลิงก์ต้นฉบับก่อนเสนอราคา
+                </>
+              ) : (
+                <>
+                  <strong>Read before contacting:</strong> every row is a public listing as at the search date. It is not an
+                  endorsement by ShopP2P and not a buyer we have pre-qualified. Most buyer names are partially masked and no
+                  email/phone is shown publicly — you must message through the source platform (account or paid plan may be
+                  required). Prices, quantities and status change daily; re-check the original listing before quoting.
+                </>
+              )}
             </div>
             <a href="#access" className="callout__link">
-              ดูค่าใช้จ่าย <ArrowRight size={14} />
+              {tx('Fees & access', 'ดูค่าใช้จ่าย')} <ArrowRight size={14} />
             </a>
           </div>
 
@@ -287,20 +325,23 @@ export default function BuyerLeads() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="ค้นหาสินค้า ประเทศ หรือหมวด เช่น lentils, solar, packaging…"
-                aria-label="Search buyer leads"
+                placeholder={tx(
+                  'Search product, country or category — e.g. lentils, solar, packaging…',
+                  'ค้นหาสินค้า ประเทศ หรือหมวด เช่น lentils, solar, packaging…',
+                )}
+                aria-label={tx('Search buyer leads', 'ค้นหาประกาศซื้อ')}
               />
               {query && (
-                <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+                <button type="button" onClick={() => setQuery('')} aria-label={tx('Clear search', 'ล้างการค้นหา')}>
                   <X size={16} />
                 </button>
               )}
             </div>
             <div className="toolbar__selects">
               <label className="select-wrap">
-                <span className="sr-only">Category</span>
+                <span className="sr-only">{tx('Category', 'หมวดสินค้า')}</span>
                 <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                  <option value="all">ทุกหมวดสินค้า</option>
+                  <option value="all">{tx('All categories', 'ทุกหมวดสินค้า')}</option>
                   {categoryOptions.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
@@ -310,19 +351,19 @@ export default function BuyerLeads() {
                 <ChevronDown size={14} />
               </label>
               <label className="select-wrap">
-                <span className="sr-only">Source</span>
+                <span className="sr-only">{tx('Source', 'แพลตฟอร์ม')}</span>
                 <select value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
-                  <option value="all">ทุกแพลตฟอร์ม</option>
+                  <option value="all">{tx('All platforms', 'ทุกแพลตฟอร์ม')}</option>
                   <option value="go4WorldBusiness">go4WorldBusiness</option>
                   <option value="Freshdi">Freshdi</option>
                 </select>
                 <ChevronDown size={14} />
               </label>
               <label className="select-wrap">
-                <span className="sr-only">Sort</span>
+                <span className="sr-only">{tx('Sort', 'เรียงลำดับ')}</span>
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                  <option value="score">เรียงตามคะแนนโอกาส</option>
-                  <option value="newest">เรียงตามวันที่ล่าสุด</option>
+                  <option value="score">{tx('Sort by opportunity score', 'เรียงตามคะแนนโอกาส')}</option>
+                  <option value="newest">{tx('Sort by newest first', 'เรียงตามวันที่ล่าสุด')}</option>
                 </select>
                 <ChevronDown size={14} />
               </label>
@@ -331,9 +372,9 @@ export default function BuyerLeads() {
                 className={`saved-toggle ${savedOnly ? 'is-active' : ''}`}
                 onClick={() => setSavedOnly((v) => !v)}
                 disabled={saved.length === 0 && !savedOnly}
-                title={saved.length === 0 ? 'กดไอคอนบุ๊กมาร์กในตารางเพื่อบันทึกก่อน' : undefined}
+                title={saved.length === 0 ? tx('Bookmark a row first to use this filter', 'กดไอคอนบุ๊กมาร์กในตารางเพื่อบันทึกก่อน') : undefined}
               >
-                <Bookmark size={15} /> เฉพาะที่บันทึก ({saved.length})
+                <Bookmark size={15} /> {tx('Saved only', 'เฉพาะที่บันทึก')} ({saved.length})
               </button>
             </div>
           </div>
@@ -355,12 +396,21 @@ export default function BuyerLeads() {
             ))}
             {activeFilterCount > 0 && (
               <button type="button" className="clear-filters" onClick={clearFilters}>
-                <X size={14} /> ล้างตัวกรอง ({activeFilterCount})
+                <X size={14} /> {tx('Clear filters', 'ล้างตัวกรอง')} ({activeFilterCount})
               </button>
             )}
             <div className="result-meta">
-              แสดง <strong>{filtered.length}</strong> จาก {leads.length} รายการ ·{' '}
-              {sort === 'score' ? 'คะแนนโอกาสมาก → น้อย' : 'ประกาศล่าสุด → เก่าสุด'}
+              {lang === 'th' ? (
+                <>
+                  แสดง <strong>{filtered.length}</strong> จาก {leads.length} รายการ ·{' '}
+                  {sort === 'score' ? 'คะแนนโอกาสมาก → น้อย' : 'ประกาศล่าสุด → เก่าสุด'}
+                </>
+              ) : (
+                <>
+                  Showing <strong>{filtered.length}</strong> of {leads.length} listings ·{' '}
+                  {sort === 'score' ? 'highest score first' : 'newest first'}
+                </>
+              )}
             </div>
           </div>
 
@@ -369,17 +419,19 @@ export default function BuyerLeads() {
               <div className="empty-state__icon">
                 <Search size={28} />
               </div>
-              <h3>ไม่พบประกาศที่ตรงกับเงื่อนไข</h3>
+              <h3>{tx('No listings match your filters', 'ไม่พบประกาศที่ตรงกับเงื่อนไข')}</h3>
               <p>
-                ลองค้นหาด้วยคำที่กว้างขึ้น เช่น “pulses”, “solar”, “packaging” หรือล้างตัวกรองเพื่อดูทั้ง 13 รายการ
-                — เราไม่สร้างรายการสมมติเพื่อเติมผลลัพธ์
+                {tx(
+                  'Try a broader keyword such as “pulses”, “solar” or “packaging”, or clear the filters to see all listings — we never fabricate rows to fill results.',
+                  'ลองค้นหาด้วยคำที่กว้างขึ้น เช่น “pulses”, “solar”, “packaging” หรือล้างตัวกรองเพื่อดูทั้งหมด — เราไม่สร้างรายการสมมติเพื่อเติมผลลัพธ์',
+                )}
               </p>
               <div>
                 <button type="button" className="btn btn--primary" onClick={clearFilters}>
-                  <RefreshCw size={16} /> ล้างตัวกรองทั้งหมด
+                  <RefreshCw size={16} /> {tx('Clear all filters', 'ล้างตัวกรองทั้งหมด')}
                 </button>
                 <button type="button" className="btn btn--ghost" onClick={() => openRfq({ product: query || '' })}>
-                  <Target size={16} /> สร้าง RFQ สำหรับสินค้านี้
+                  <Target size={16} /> {tx('Create an RFQ for this product', 'สร้าง RFQ สำหรับสินค้านี้')}
                 </button>
               </div>
             </div>
@@ -390,14 +442,14 @@ export default function BuyerLeads() {
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>สินค้า / ความต้องการซื้อ</th>
-                      <th>ผู้ซื้อ &amp; ประเทศ</th>
-                      <th>ปริมาณ &amp; เงื่อนไข</th>
-                      <th>การตรวจสอบ</th>
-                      <th>คะแนนโอกาส</th>
-                      <th>ประกาศเมื่อ</th>
+                      <th>{tx('Product / buying need', 'สินค้า / ความต้องการซื้อ')}</th>
+                      <th>{tx('Buyer & country', 'ผู้ซื้อ & ประเทศ')}</th>
+                      <th>{tx('Quantity & terms', 'ปริมาณ & เงื่อนไข')}</th>
+                      <th>{tx('Verification', 'การตรวจสอบ')}</th>
+                      <th>{tx('Opportunity score', 'คะแนนโอกาส')}</th>
+                      <th>{tx('Posted', 'ประกาศเมื่อ')}</th>
                       <th>
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{tx('Actions', 'การทำงาน')}</span>
                       </th>
                     </tr>
                   </thead>
@@ -405,6 +457,7 @@ export default function BuyerLeads() {
                     {filtered.map((l) => {
                       const globalRank = leads.findIndex((x) => x.id === l.id) + 1;
                       const isSaved = saved.includes(l.id);
+                      const days = daysAgo(l.postedDate);
                       return (
                         <tr
                           key={l.id}
@@ -420,7 +473,7 @@ export default function BuyerLeads() {
                             <div className="lead-product">
                               <strong>{l.product}</strong>
                               <small>
-                                {l.productTh} · {l.categoryLabel}
+                                {lang === 'th' ? `${l.productTh} · ${l.categoryLabel}` : l.categoryLabel}
                               </small>
                             </div>
                           </td>
@@ -457,10 +510,8 @@ export default function BuyerLeads() {
                           </td>
                           <td>
                             <div className="lead-date">
-                              <strong>{formatDateTh(l.postedDate)}</strong>
-                              <small>
-                                {daysAgo(l.postedDate) === 0 ? 'วันนี้' : `${daysAgo(l.postedDate)} วันก่อน`}
-                              </small>
+                              <strong>{lang === 'th' ? formatDateTh(l.postedDate) : formatDateEn(l.postedDate)}</strong>
+                              <small>{days === 0 ? tx('Today', 'วันนี้') : tx(`${days} days ago`, `${days} วันก่อน`)}</small>
                             </div>
                           </td>
                           <td>
@@ -468,8 +519,8 @@ export default function BuyerLeads() {
                               <button
                                 type="button"
                                 className={`icon-btn icon-btn--sm ${isSaved ? 'is-saved' : ''}`}
-                                aria-label={isSaved ? 'Remove from pipeline' : 'Save to pipeline'}
-                                title={isSaved ? 'นำออกจาก Pipeline' : 'บันทึกใน Pipeline'}
+                                aria-label={isSaved ? tx('Remove from pipeline', 'นำออกจาก Pipeline') : tx('Save to pipeline', 'บันทึกใน Pipeline')}
+                                title={isSaved ? tx('Remove from pipeline', 'นำออกจาก Pipeline') : tx('Save to pipeline', 'บันทึกใน Pipeline')}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   toggleSave(l.id);
@@ -482,8 +533,8 @@ export default function BuyerLeads() {
                                 href={l.sourceUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                aria-label="Open original listing"
-                                title="เปิดประกาศต้นฉบับ"
+                                aria-label={tx('Open original listing', 'เปิดประกาศต้นฉบับ')}
+                                title={tx('Open original listing', 'เปิดประกาศต้นฉบับ')}
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <ExternalLink size={16} />
@@ -496,7 +547,7 @@ export default function BuyerLeads() {
                                   setSelectedId(l.id);
                                 }}
                               >
-                                ดูรายละเอียด <ArrowRight size={14} />
+                                {tx('View details', 'ดูรายละเอียด')} <ArrowRight size={14} />
                               </button>
                             </div>
                           </td>
@@ -526,7 +577,7 @@ export default function BuyerLeads() {
                         </div>
                       </div>
                       <h3>{l.product}</h3>
-                      <p className="lead-card__th">{l.productTh}</p>
+                      <p className="lead-card__th">{lang === 'th' ? l.productTh : l.categoryLabel}</p>
                       <div className="lead-card__facts">
                         <span>
                           {flagEmoji(l.countryCode)} {l.buyerCountry}
@@ -538,13 +589,13 @@ export default function BuyerLeads() {
                       </div>
                       <div className="lead-card__foot">
                         <small>
-                          {l.sourceName} · {formatDateTh(l.postedDate)}
+                          {l.sourceName} · {lang === 'th' ? formatDateTh(l.postedDate) : formatDateEn(l.postedDate)}
                         </small>
                         <div>
                           <button
                             type="button"
                             className={`icon-btn icon-btn--sm ${isSaved ? 'is-saved' : ''}`}
-                            aria-label={isSaved ? 'Remove from pipeline' : 'Save to pipeline'}
+                            aria-label={isSaved ? tx('Remove from pipeline', 'นำออกจาก Pipeline') : tx('Save to pipeline', 'บันทึกใน Pipeline')}
                             onClick={(e) => {
                               e.stopPropagation();
                               toggleSave(l.id);
@@ -553,7 +604,7 @@ export default function BuyerLeads() {
                             {isSaved ? <BookmarkCheck size={17} /> : <Bookmark size={17} />}
                           </button>
                           <button type="button" className="row-view">
-                            ดูรายละเอียด <ArrowRight size={14} />
+                            {tx('View details', 'ดูรายละเอียด')} <ArrowRight size={14} />
                           </button>
                         </div>
                       </div>
@@ -567,8 +618,18 @@ export default function BuyerLeads() {
           <div className="table-note">
             <ShieldAlert size={16} />
             <p>
-              <strong>หมายเหตุด้านความปลอดภัย:</strong> อย่าโอนเงินหรือเปิดเผยข้อมูลบริษัท/ธนาคารก่อนยืนยันนิติบุคคล คู่สัญญา และบัญชีผู้รับเงิน
-              หากพบการเรียกเก็บ “ค่าธรรมเนียมประมูล” “ค่าเอกสาร” หรือ “ค่าประกัน” ล่วงหน้าโดยไม่เกี่ยวกับสัญญาซื้อขาย ให้ถือเป็นสัญญาณอันตราย
+              {lang === 'th' ? (
+                <>
+                  <strong>หมายเหตุด้านความปลอดภัย:</strong> อย่าโอนเงินหรือเปิดเผยข้อมูลบริษัท/ธนาคารก่อนยืนยันนิติบุคคล คู่สัญญา และบัญชีผู้รับเงิน
+                  หากพบการเรียกเก็บ “ค่าธรรมเนียมประมูล” “ค่าเอกสาร” หรือ “ค่าประกัน” ล่วงหน้าโดยไม่เกี่ยวกับสัญญาซื้อขาย ให้ถือเป็นสัญญาณอันตราย
+                </>
+              ) : (
+                <>
+                  <strong>Safety note:</strong> never transfer money or share company/bank details before verifying the legal
+                  entity, contract party and beneficiary account. Any request for an upfront “tender fee”, “document fee” or
+                  “guarantee” unrelated to the sale contract should be treated as a red flag.
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -579,12 +640,22 @@ export default function BuyerLeads() {
         <div className="container">
           <div className="section-head section-head--center">
             <span className="eyebrow eyebrow--red">
-              <CreditCard size={14} /> สมัครหรือเสียค่าใช้จ่ายก่อนหรือไม่?
+              <CreditCard size={14} /> {tx('Do I need an account or paid plan?', 'สมัครหรือเสียค่าใช้จ่ายก่อนหรือไม่?')}
             </span>
-            <h2>แหล่งที่มา ค่าใช้จ่าย และข้อจำกัดในการเข้าถึง</h2>
+            <h2>{tx('Sources, costs and access limits', 'แหล่งที่มา ค่าใช้จ่าย และข้อจำกัดในการเข้าถึง')}</h2>
             <p>
-              เราใช้เฉพาะประกาศที่ดูได้สาธารณะโดยไม่ต้องล็อกอินในการจัดทำรายงานนี้ แต่การตอบกลับหรือขอข้อมูลติดต่อผู้ซื้อจริง
-              มักต้องมีบัญชีหรือแพ็กเกจบนแพลตฟอร์มต้นทาง ตัวเลขด้านล่างตรวจสอบเมื่อ {formatDateTh(FOUND_DATE)}
+              {lang === 'th' ? (
+                <>
+                  เราใช้เฉพาะประกาศที่ดูได้สาธารณะโดยไม่ต้องล็อกอินในการจัดทำรายงานนี้ แต่การตอบกลับหรือขอข้อมูลติดต่อผู้ซื้อจริง
+                  มักต้องมีบัญชีหรือแพ็กเกจบนแพลตฟอร์มต้นทาง ตัวเลขด้านล่างตรวจสอบเมื่อ {formatDateTh(FOUND_DATE)}
+                </>
+              ) : (
+                <>
+                  This report uses only listings that are publicly viewable without logging in. Replying or obtaining a buyer’s
+                  contact details usually requires an account or paid plan on the source platform. Figures below were checked on{' '}
+                  {formatDateEn(FOUND_DATE)}.
+                </>
+              )}
             </p>
           </div>
 
@@ -592,110 +663,211 @@ export default function BuyerLeads() {
             <article className="access-card">
               <div className="access-card__head">
                 <div>
-                  <span className="access-tag access-tag--blue">ใช้กับ 10 รายการในรายงาน</span>
+                  <span className="access-tag access-tag--blue">
+                    {tx('Used for 10 listings in this report', 'ใช้กับ 10 รายการในรายงาน')}
+                  </span>
                   <h3>go4WorldBusiness</h3>
                 </div>
                 <a href="https://www.go4worldbusiness.com/pricing" target="_blank" rel="noreferrer" className="text-link">
-                  ดูราคา <ExternalLink size={13} />
+                  {tx('View pricing', 'ดูราคา')} <ExternalLink size={13} />
                 </a>
               </div>
-              <ul>
-                <li>
-                  <CheckCircle2 size={16} /> สมัครสมาชิกฟรี และดู Buy Leads สาธารณะได้
-                </li>
-                <li>
-                  <CreditCard size={16} /> แพ็กเกจพรีเมียม (ราคา ณ 30 ธ.ค. 2026): Silver <strong>$75/เดือน</strong>{' '}
-                  (ชำระ 6 เดือนล่วงหน้า <strong>$449</strong>) · Gold <strong>$92/เดือน</strong> ($549/6 เดือน) · Gold+{' '}
-                  <strong>$100/เดือน</strong> ($599/6 เดือน)
-                </li>
-                <li>
-                  <LockKeyhole size={16} /> การติดต่อผู้ซื้อโดยตรงและตอบ Buy Lead ขึ้นอยู่กับสิทธิ์ของแพ็กเกจ (เช่น Silver 10 ครั้ง/วัน, Gold 50 ครั้ง/วัน)
-                </li>
-                <li>
-                  <Info size={16} /> หน้า pricing ระบุว่าแพ็กเกจพรีเมียมไม่รับประกันคำสั่งซื้อ และมีเงื่อนไขคืนเงิน 60 วันตามข้อกำหนดของแพลตฟอร์ม
-                </li>
-              </ul>
+              {lang === 'th' ? (
+                <ul>
+                  <li>
+                    <CheckCircle2 size={16} /> สมัครสมาชิกฟรี และดู Buy Leads สาธารณะได้
+                  </li>
+                  <li>
+                    <CreditCard size={16} /> แพ็กเกจพรีเมียม (ราคา ณ 30 ธ.ค. 2026): Silver <strong>$75/เดือน</strong>{' '}
+                    (ชำระ 6 เดือนล่วงหน้า <strong>$449</strong>) · Gold <strong>$92/เดือน</strong> ($549/6 เดือน) · Gold+{' '}
+                    <strong>$100/เดือน</strong> ($599/6 เดือน)
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> การติดต่อผู้ซื้อโดยตรงและตอบ Buy Lead ขึ้นอยู่กับสิทธิ์ของแพ็กเกจ (เช่น Silver 10 ครั้ง/วัน, Gold 50 ครั้ง/วัน)
+                  </li>
+                  <li>
+                    <Info size={16} /> หน้า pricing ระบุว่าแพ็กเกจพรีเมียมไม่รับประกันคำสั่งซื้อ และมีเงื่อนไขคืนเงิน 60 วันตามข้อกำหนดของแพลตฟอร์ม
+                  </li>
+                </ul>
+              ) : (
+                <ul>
+                  <li>
+                    <CheckCircle2 size={16} /> Free membership; public Buy Leads can be viewed without upgrading.
+                  </li>
+                  <li>
+                    <CreditCard size={16} /> Premium plans (checked 30 Dec 2026): Silver <strong>$75/month</strong> ($449 paid
+                    upfront for 6 months) · Gold <strong>$92/month</strong> ($549/6 months) · Gold+ <strong>$100/month</strong>{' '}
+                    ($599/6 months).
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> Direct buyer contact and Buy Lead responses depend on your plan (e.g. Silver 10/day,
+                    Gold 50/day).
+                  </li>
+                  <li>
+                    <Info size={16} /> The pricing page states that premium membership does not guarantee orders and refers to a
+                    60-day money-back guarantee under its terms.
+                  </li>
+                </ul>
+              )}
               <p className="access-note">
-                คำแนะนำ: เริ่มจากสมัครฟรี ศึกษารายละเอียดก่อนซื้อแพ็กเกจ และอย่าจ่ายเงินจนกว่าจะเห็นคุณภาพของ lead และความพร้อมในการตอบกลับของคุณ
+                {tx(
+                  'Advice: start with the free account, study the leads and only upgrade once you can see the lead quality and your capacity to respond.',
+                  'คำแนะนำ: เริ่มจากสมัครฟรี ศึกษารายละเอียดก่อนซื้อแพ็กเกจ และอย่าจ่ายเงินจนกว่าจะเห็นคุณภาพของ lead และความพร้อมในการตอบกลับของคุณ',
+                )}
               </p>
             </article>
 
             <article className="access-card">
               <div className="access-card__head">
                 <div>
-                  <span className="access-tag access-tag--green">ใช้กับ 3 รายการในรายงาน</span>
+                  <span className="access-tag access-tag--green">
+                    {tx('Used for 3 listings in this report', 'ใช้กับ 3 รายการในรายงาน')}
+                  </span>
                   <h3>Freshdi</h3>
                 </div>
                 <a href="https://freshdi.com/register?acc-type=Seller" target="_blank" rel="noreferrer" className="text-link">
-                  หน้าสมัคร <ExternalLink size={13} />
+                  {tx('Sign-up page', 'หน้าสมัคร')} <ExternalLink size={13} />
                 </a>
               </div>
-              <ul>
-                <li>
-                  <CheckCircle2 size={16} /> ดูรายละเอียด RFQ สาธารณะได้ และสมัครบัญชีผู้ขายฟรี
-                </li>
-                <li>
-                  <LockKeyhole size={16} /> ต้องกด “Send Quotation” ผ่านแพลตฟอร์ม บางประกาศระบุว่าผู้ซื้อไม่อนุญาตให้แชร์ข้อมูลติดต่อโดยตรง
-                </li>
-                <li>
-                  <CreditCard size={16} /> หน้าเว็บสาธารณะไม่แสดงราคาแพ็กเกจ/เครดิตที่ชัดเจน — <strong>ตรวจสอบค่าบริการและการหักเครดิตก่อนชำระเงินทุกครั้ง</strong>
-                </li>
-                <li>
-                  <Info size={16} /> Freshdi ระบุว่าข้อมูลบางส่วนอาจถูกรวบรวมโดย AI จากแหล่งสาธารณะ ดังนั้นต้องตรวจสอบตัวตนผู้ซื้อซ้ำ
-                </li>
-              </ul>
+              {lang === 'th' ? (
+                <ul>
+                  <li>
+                    <CheckCircle2 size={16} /> ดูรายละเอียด RFQ สาธารณะได้ และสมัครบัญชีผู้ขายฟรี
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> ต้องกด “Send Quotation” ผ่านแพลตฟอร์ม บางประกาศระบุว่าผู้ซื้อไม่อนุญาตให้แชร์ข้อมูลติดต่อโดยตรง
+                  </li>
+                  <li>
+                    <CreditCard size={16} /> หน้าเว็บสาธารณะไม่แสดงราคาแพ็กเกจ/เครดิตที่ชัดเจน —{' '}
+                    <strong>ตรวจสอบค่าบริการและการหักเครดิตก่อนชำระเงินทุกครั้ง</strong>
+                  </li>
+                  <li>
+                    <Info size={16} /> Freshdi ระบุว่าข้อมูลบางส่วนอาจถูกรวบรวมโดย AI จากแหล่งสาธารณะ ดังนั้นต้องตรวจสอบตัวตนผู้ซื้อซ้ำ
+                  </li>
+                </ul>
+              ) : (
+                <ul>
+                  <li>
+                    <CheckCircle2 size={16} /> Public RFQ details can be viewed; seller registration is free.
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> Quotes must be sent through the platform’s “Send Quotation” form; some listings state
+                    that the buyer does not allow direct contact details to be shared.
+                  </li>
+                  <li>
+                    <CreditCard size={16} /> The public site does not clearly show plan or credit prices —{' '}
+                    <strong>confirm all fees and credit deductions before paying</strong>.
+                  </li>
+                  <li>
+                    <Info size={16} /> Freshdi states that some information may be collected by AI from public sources, so verify
+                    the buyer’s identity independently.
+                  </li>
+                </ul>
+              )}
               <p className="access-note">
-                คำแนะนำ: ใช้ปุ่ม Send Quotation เป็นช่องทางแรก และอย่าจ่าย “ค่าธรรมเนียมประมูล” หรือค่าเอกสารใด ๆ ให้ผู้ซื้อที่ติดต่อกลับมา
+                {tx(
+                  'Advice: use Send Quotation as the first channel, and never pay a “tender fee” or document fee to a buyer who contacts you back.',
+                  'คำแนะนำ: ใช้ปุ่ม Send Quotation เป็นช่องทางแรก และอย่าจ่าย “ค่าธรรมเนียมประมูล” หรือค่าเอกสารใด ๆ ให้ผู้ซื้อที่ติดต่อกลับมา',
+                )}
               </p>
             </article>
 
             <article className="access-card">
               <div className="access-card__head">
                 <div>
-                  <span className="access-tag access-tag--grey">ยังไม่ใช้เป็นแหล่งในรายงานฉบับนี้</span>
+                  <span className="access-tag access-tag--grey">
+                    {tx('Not used as a lead source in this report', 'ยังไม่ใช้เป็นแหล่งในรายงานฉบับนี้')}
+                  </span>
                   <h3>Alibaba · Global Sources · Made-in-China · IndiaMART · Europages · Kompass · TradeKey · EC21</h3>
                 </div>
               </div>
-              <ul>
-                <li>
-                  <CheckCircle2 size={16} /> ใช้ค้นหาซัพพลายเออร์และเปรียบเทียบสินค้าได้ฟรีในระดับหนึ่ง
-                </li>
-                <li>
-                  <LockKeyhole size={16} /> การดูข้อมูลติดต่อเต็มรูปแบบ การขอใบเสนอราคา หรือโควต้าติดต่อผู้ขายมักต้องสมัครสมาชิก/ซื้อแพ็กเกจ
-                </li>
-                <li>
-                  <CreditCard size={16} /> ค่าธรรมเนียมแตกต่างกันตามแพลตฟอร์ม ประเทศ และประเภทบัญชี — เราจะไม่ระบุตัวเลขที่ไม่ได้ตรวจสอบจากหน้าทางการ
-                </li>
-                <li>
-                  <Info size={16} /> รายงานฉบับนี้เลือกใช้ go4WorldBusiness และ Freshdi เพราะดูรายละเอียดประกาศและวันที่ได้โดยไม่ต้องล็อกอิน
-                </li>
-              </ul>
+              {lang === 'th' ? (
+                <ul>
+                  <li>
+                    <CheckCircle2 size={16} /> ใช้ค้นหาซัพพลายเออร์และเปรียบเทียบสินค้าได้ฟรีในระดับหนึ่ง
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> การดูข้อมูลติดต่อเต็มรูปแบบ การขอใบเสนอราคา หรือโควต้าติดต่อผู้ขายมักต้องสมัครสมาชิก/ซื้อแพ็กเกจ
+                  </li>
+                  <li>
+                    <CreditCard size={16} /> ค่าธรรมเนียมแตกต่างกันตามแพลตฟอร์ม ประเทศ และประเภทบัญชี — เราจะไม่ระบุตัวเลขที่ไม่ได้ตรวจสอบจากหน้าทางการ
+                  </li>
+                  <li>
+                    <Info size={16} /> รายงานฉบับนี้เลือกใช้ go4WorldBusiness และ Freshdi เพราะดูรายละเอียดประกาศและวันที่ได้โดยไม่ต้องล็อกอิน
+                  </li>
+                </ul>
+              ) : (
+                <ul>
+                  <li>
+                    <CheckCircle2 size={16} /> Useful for supplier discovery and product comparison, with some free browsing.
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> Full contact details, RFQ responses and seller-contact quotas usually require an
+                    account or paid package.
+                  </li>
+                  <li>
+                    <CreditCard size={16} /> Fees vary by platform, country and account type — we do not quote figures we have not
+                    verified on the official pages.
+                  </li>
+                  <li>
+                    <Info size={16} /> This report uses go4WorldBusiness and Freshdi because their listing details and dates are
+                    viewable without logging in.
+                  </li>
+                </ul>
+              )}
               <p className="access-note">
-                คำแนะนำ: ก่อนสมัครแพ็กเกจใด ๆ ให้ตรวจสอบราคาบนหน้าทางการของแพลตฟอร์มนั้นและขอใบแจ้งหนี้/เงื่อนไขเป็นลายลักษณ์อักษร
+                {tx(
+                  'Advice: before buying any plan, confirm pricing on the official site and request an invoice and written terms.',
+                  'คำแนะนำ: ก่อนสมัครแพ็กเกจใด ๆ ให้ตรวจสอบราคาบนหน้าทางการของแพลตฟอร์มนั้นและขอใบแจ้งหนี้/เงื่อนไขเป็นลายลักษณ์อักษร',
+                )}
               </p>
             </article>
 
             <article className="access-card access-card--stance">
               <div className="access-card__head">
                 <div>
-                  <span className="access-tag access-tag--red">จุดยืนของเรา</span>
-                  <h3>ไม่มีรายชื่อปลอม — ไม่มีค่าคอมมิชชันแอบแฝง</h3>
+                  <span className="access-tag access-tag--red">{tx('Our position', 'จุดยืนของเรา')}</span>
+                  <h3>
+                    {tx(
+                      'No fabricated names — no hidden commissions',
+                      'ไม่มีรายชื่อปลอม — ไม่มีค่าคอมมิชชันแอบแฝง',
+                    )}
+                  </h3>
                 </div>
               </div>
-              <ul>
-                <li>
-                  <ShieldCheck size={16} /> เราไม่ขายอีเมล เบอร์โทร หรือรายชื่อผู้ซื้อที่สร้างขึ้นเอง และไม่รับประกันว่าจะปิดการขายได้
-                </li>
-                <li>
-                  <Wallet size={16} /> เราไม่ได้รับค่าคอมมิชชันจากการสมัครแพ็กเกจของแพลตฟอร์มที่กล่าวถึง
-                </li>
-                <li>
-                  <LockKeyhole size={16} /> เว็บไซต์นี้เป็นเดโมสำหรับวางแผนงาน sourcing ไม่มีระบบรับชำระเงินหรือ حفظข้อมูลบนเซิร์ฟเวอร์
-                </li>
-                <li>
-                  <FileText size={16} /> ข้อมูลที่คุณกรอกในฟอร์ม RFQ ถูกเก็บในเบราว์เซอร์ของคุณเท่านั้น
-                </li>
-              </ul>
+              {lang === 'th' ? (
+                <ul>
+                  <li>
+                    <ShieldCheck size={16} /> เราไม่ขายอีเมล เบอร์โทร หรือรายชื่อผู้ซื้อที่สร้างขึ้นเอง และไม่รับประกันว่าจะปิดการขายได้
+                  </li>
+                  <li>
+                    <Wallet size={16} /> เราไม่ได้รับค่าคอมมิชชันจากการสมัครแพ็กเกจของแพลตฟอร์มที่กล่าวถึง
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> เว็บไซต์นี้เป็นเดโมสำหรับวางแผนงาน sourcing ไม่มีระบบรับชำระเงินหรือ حفظข้อมูลบนเซิร์ฟเวอร์
+                  </li>
+                  <li>
+                    <FileText size={16} /> ข้อมูลที่คุณกรอกในฟอร์ม RFQ ถูกเก็บในเบราว์เซอร์ของคุณเท่านั้น
+                  </li>
+                </ul>
+              ) : (
+                <ul>
+                  <li>
+                    <ShieldCheck size={16} /> We do not sell emails, phone numbers or invented buyer lists, and we do not guarantee
+                    that a deal will close.
+                  </li>
+                  <li>
+                    <Wallet size={16} /> We receive no commission from any marketplace plan mentioned here.
+                  </li>
+                  <li>
+                    <LockKeyhole size={16} /> This website is a planning demo with no payment processing and no server-side data
+                    storage.
+                  </li>
+                  <li>
+                    <FileText size={16} /> RFQ drafts you create are stored only in your own browser.
+                  </li>
+                </ul>
+              )}
             </article>
           </div>
         </div>
@@ -706,10 +878,20 @@ export default function BuyerLeads() {
         <div className="container">
           <div className="section-head section-head--center">
             <span className="eyebrow eyebrow--red">
-              <SlidersHorizontal size={14} /> Methodology
+              <SlidersHorizontal size={14} /> {tx('Methodology', 'ระเบียบวิธี')}
             </span>
-            <h2>วิธีจัดอันดับและแยกสถานะความน่าเชื่อถือ</h2>
-            <p>โปร่งใสเรื่องเกณฑ์และข้อจำกัด เพื่อให้คุณตัดสินใจลงแรงและลงทุนกับ lead ที่คุ้มที่สุดก่อน</p>
+            <h2>
+              {tx(
+                'How we rank leads and classify verification status',
+                'วิธีจัดอันดับและแยกสถานะความน่าเชื่อถือ',
+              )}
+            </h2>
+            <p>
+              {tx(
+                'Transparent criteria and limits, so you invest time and money in the opportunities that deserve it first.',
+                'โปร่งใสเรื่องเกณฑ์และข้อจำกัด เพื่อให้คุณตัดสินใจลงแรงและลงทุนกับ lead ที่คุ้มที่สุดก่อน',
+              )}
+            </p>
           </div>
 
           <div className="method-grid">
@@ -717,101 +899,165 @@ export default function BuyerLeads() {
               <div className="method-card__icon">
                 <ShieldCheck size={22} />
               </div>
-              <h3>Platform verified</h3>
+              <h3>{tx('Platform verified', 'แพลตฟอร์มยืนยัน')}</h3>
               <p>
-                ประกาศยังใช้งานได้ + แพลตฟอร์มติดป้าย VERIFIED / Confirmed / Verification L2–L3 + ความต้องการชัดพอสมควร
-                และเงื่อนไขการชำระเงินไม่เสี่ยงเกินไป
+                {tx(
+                  'Active listing + platform VERIFIED / Confirmed / Verification L2–L3 badge + reasonably clear requirement + payment terms that are not overly risky.',
+                  'ประกาศยังใช้งานได้ + แพลตฟอร์มติดป้าย VERIFIED / Confirmed / Verification L2–L3 + ความต้องการชัดพอสมควร และเงื่อนไขการชำระเงินไม่เสี่ยงเกินไป',
+                )}
               </p>
-              <small>ยังต้องทำ KYC ของเราเองก่อนทำสัญญา — ป้ายแพลตฟอร์มไม่ใช่การรับประกัน</small>
+              <small>
+                {tx(
+                  'Our own KYC is still required before contracting — a platform badge is not a guarantee.',
+                  'ยังต้องทำ KYC ของเราเองก่อนทำสัญญา — ป้ายแพลตฟอร์มไม่ใช่การรับประกัน',
+                )}
+              </small>
             </article>
             <article className="method-card method-card--pending">
               <div className="method-card__icon">
                 <AlertTriangle size={22} />
               </div>
-              <h3>Need verification</h3>
+              <h3>{tx('Need verification', 'ต้องตรวจสอบ')}</h3>
               <p>
-                บัญชีไม่ผ่านการยืนยัน (เช่น Freshdi L0) หรือข้อมูลสำคัญขาด เช่น ไม่ระบุเงื่อนไขชำระเงิน/Incoterms
-                หรือชื่อบริษัทไม่ชัดเจน
+                {tx(
+                  'Unverified account (e.g. Freshdi L0) or key information is missing, such as payment terms/Incoterms or a clear company name.',
+                  'บัญชีไม่ผ่านการยืนยัน (เช่น Freshdi L0) หรือข้อมูลสำคัญขาด เช่น ไม่ระบุเงื่อนไขชำระเงิน/Incoterms หรือชื่อบริษัทไม่ชัดเจน',
+                )}
               </p>
-              <small>ห้ามลงทุนจัดหาสินค้าหรือจองขนส่งจนกว่าจะยืนยันตัวตนและเงื่อนไขการชำระเงินได้</small>
+              <small>
+                {tx(
+                  'Do not invest in sourcing or book freight until identity and payment terms are confirmed.',
+                  'ห้ามลงทุนจัดหาสินค้าหรือจองขนส่งจนกว่าจะยืนยันตัวตนและเงื่อนไขการชำระเงินได้',
+                )}
+              </small>
             </article>
             <article className="method-card method-card--risk">
               <div className="method-card__icon">
                 <ShieldAlert size={22} />
               </div>
-              <h3>High risk / expired</h3>
+              <h3>{tx('High risk / expired', 'ความเสี่ยงสูง / หมดอายุ')}</h3>
               <p>
-                ประกาศหมดอายุ มีรีวิวผู้ขายเชิงลบรุนแรง (เช่น “Fake buying request” หรือกล่าวหาเรื่องค่าธรรมเนียมล่วงหน้า)
-                หรือมีข้อมูลขัดแย้งกันเอง
+                {tx(
+                  'Expired listing or strongly negative supplier reviews (e.g. “Fake buying request” or an allegation of an upfront fee) or contradictory information.',
+                  'ประกาศหมดอายุ มีรีวิวผู้ขายเชิงลบรุนแรง (เช่น “Fake buying request” หรือกล่าวหาเรื่องค่าธรรมเนียมล่วงหน้า) หรือมีข้อมูลขัดแย้งกันเอง',
+                )}
               </p>
-              <small>ไม่ควรใช้เวลาและทรัพยากร เว้นแต่มีหลักฐานใหม่ที่น่าเชื่อถือและผ่านการตรวจสอบหลายชั้น</small>
+              <small>
+                {tx(
+                  'Do not spend time or resources unless credible new evidence is independently verified.',
+                  'ไม่ควรใช้เวลาและทรัพยากร เว้นแต่มีหลักฐานใหม่ที่น่าเชื่อถือและผ่านการตรวจสอบหลายชั้น',
+                )}
+              </small>
             </article>
           </div>
 
           <div className="scoring-explainer">
             <div className="scoring-explainer__copy">
               <h3>
-                <Target size={18} /> สูตรคะแนนโอกาส 100 คะแนน
+                <Target size={18} /> {tx('Opportunity score: 100 points', 'สูตรคะแนนโอกาส 100 คะแนน')}
               </h3>
               <p>
-                แต่ละด้านให้ 0–20 คะแนน รวม 5 ด้าน คะแนนยิ่งสูงยิ่งควรติดต่อก่อน แต่ไม่ได้แปลว่าปิดการขายได้ง่าย
-                หรือผู้ซื้อจะจ่ายเงินจริง — เป็นเพียงเครื่องมือจัดลำดับความสำคัญของทีม sourcing
+                {tx(
+                  'Five criteria score 0–20 each. A higher score means you should contact that buyer earlier, but it does not mean the deal will close or that the buyer will pay — it is only a prioritisation tool.',
+                  'แต่ละด้านให้ 0–20 คะแนน รวม 5 ด้าน คะแนนยิ่งสูงยิ่งควรติดต่อก่อน แต่ไม่ได้แปลว่าปิดการขายได้ง่าย หรือผู้ซื้อจะจ่ายเงินจริง — เป็นเพียงเครื่องมือจัดลำดับความสำคัญของทีม sourcing',
+                )}
               </p>
               <div className="scoring-pills">
                 <span>
-                  <strong>20</strong> ความชัดเจนของความต้องการ
+                  <strong>20</strong> {tx('Requirement clarity', 'ความชัดเจนของความต้องการ')}
                 </span>
                 <span>
-                  <strong>20</strong> ความสดใหม่ของประกาศ
+                  <strong>20</strong> {tx('Listing freshness', 'ความสดใหม่ของประกาศ')}
                 </span>
                 <span>
-                  <strong>20</strong> ความเหมาะกับขนาดออร์เดอร์
+                  <strong>20</strong> {tx('Order-size fit', 'ความเหมาะกับขนาดออร์เดอร์')}
                 </span>
                 <span>
-                  <strong>20</strong> ความปลอดภัยการชำระเงิน
+                  <strong>20</strong> {tx('Payment security', 'ความปลอดภัยการชำระเงิน')}
                 </span>
                 <span>
-                  <strong>20</strong> ความน่าเชื่อถือ / ความเสี่ยง
+                  <strong>20</strong> {tx('Trust / risk', 'ความน่าเชื่อถือ / ความเสี่ยง')}
                 </span>
               </div>
             </div>
             <div className="scoring-side">
-              <h4>ข้อจำกัดที่ต้องทราบ</h4>
+              <h4>{tx('Limitations you should know', 'ข้อจำกัดที่ต้องทราบ')}</h4>
               <ul>
-                <li>ข้อมูลประกาศเป็นของผู้ประกาศหรือแพลตฟอร์ม ไม่ใช่ผลตรวจสอบนิติบุคคลโดย ShopP2P</li>
-                <li>Freshdi ระบุว่าข้อมูลบางส่วนอาจมาจาก AI ที่รวบรวมจากแหล่งสาธารณะ จึงมีความคลาดเคลื่อนได้</li>
-                <li>ชื่อผู้ซื้อ/อีเมล/เบอร์โทรที่ถูกปิดจะแสดงตามจริงว่า “ไม่เปิดเผย” เราจะไม่เดาหรือเติมข้อมูล</li>
-                <li>ประกาศอาจถูกลบ หมดอายุ หรือแก้ไขราคาได้หลังวันที่ค้นหา 30 ธ.ค. 2026</li>
-                <li>รายงานนี้ไม่ใช่คำแนะนำทางกฎหมาย ภาษี หรือการลงทุน — โปรดปรึกษาผู้เชี่ยวชาญและธนาคารของท่าน</li>
+                <li>
+                  {tx(
+                    'Listing data belongs to the poster or platform, not to a ShopP2P entity verification.',
+                    'ข้อมูลประกาศเป็นของผู้ประกาศหรือแพลตฟอร์ม ไม่ใช่ผลตรวจสอบนิติบุคคลโดย ShopP2P',
+                  )}
+                </li>
+                <li>
+                  {tx(
+                    'Freshdi states that some data may come from AI collection of public sources, so errors are possible.',
+                    'Freshdi ระบุว่าข้อมูลบางส่วนอาจมาจาก AI ที่รวบรวมจากแหล่งสาธารณะ จึงมีความคลาดเคลื่อนได้',
+                  )}
+                </li>
+                <li>
+                  {tx(
+                    'Masked buyer names, emails and phones are shown as “not disclosed”. We never guess or fill in missing contacts.',
+                    'ชื่อผู้ซื้อ/อีเมล/เบอร์โทรที่ถูกปิดจะแสดงตามจริงว่า “ไม่เปิดเผย” เราจะไม่เดาหรือเติมข้อมูล',
+                  )}
+                </li>
+                <li>
+                  {tx(
+                    'Listings may be removed, expire or change price after the search date of 30 Dec 2026.',
+                    'ประกาศอาจถูกลบ หมดอายุ หรือแก้ไขราคาได้หลังวันที่ค้นหา 30 ธ.ค. 2026',
+                  )}
+                </li>
+                <li>
+                  {tx(
+                    'This report is not legal, tax or investment advice — consult your own advisers and bank.',
+                    'รายงานนี้ไม่ใช่คำแนะนำทางกฎหมาย ภาษี หรือการลงทุน — โปรดปรึกษาผู้เชี่ยวชาญและธนาคารของท่าน',
+                  )}
+                </li>
               </ul>
             </div>
           </div>
 
           <div className="next-steps">
             <div>
-              <span className="eyebrow eyebrow--red">แผนปฏิบัติการ 7 วัน</span>
-              <h3>เริ่มจาก 3 leads แรก แล้วเดินตามขั้นตอนนี้</h3>
+              <span className="eyebrow eyebrow--red">{tx('7-day action plan', 'แผนปฏิบัติการ 7 วัน')}</span>
+              <h3>{tx('Start with the first 3 leads and follow these steps', 'เริ่มจาก 3 leads แรก แล้วเดินตามขั้นตอนนี้')}</h3>
             </div>
             <ol>
               <li>
-                <strong>วันที่ 1:</strong> สมัครบัญชีฟรีบน go4WorldBusiness และ Freshdi ศึกษาข้อมูลก่อนอัปเกรด
+                <strong>{tx('Day 1:', 'วันที่ 1:')}</strong>{' '}
+                {tx(
+                  'Create free accounts on go4WorldBusiness and Freshdi; study the platforms before upgrading.',
+                  'สมัครบัญชีฟรีบน go4WorldBusiness และ Freshdi ศึกษาข้อมูลก่อนอัปเกรด',
+                )}
               </li>
               <li>
-                <strong>วันที่ 2:</strong> เลือก 3 leads ที่คะแนนสูงและตรงกับความสามารถของคุณ (แนะนำ Pulses, Packaging, Solar)
+                <strong>{tx('Day 2:', 'วันที่ 2:')}</strong>{' '}
+                {tx(
+                  'Choose 3 high-scoring leads that match your supply capability (we suggest pulses, packaging, solar).',
+                  'เลือก 3 leads ที่คะแนนสูงและตรงกับความสามารถของคุณ (แนะนำ Pulses, Packaging, Solar)',
+                )}
               </li>
               <li>
-                <strong>วันที่ 3:</strong> เตรียมสเปก ใบเสนอราคา และตัวอย่าง แล้วส่งข้อความผ่านแพลตฟอร์ม
+                <strong>{tx('Day 3:', 'วันที่ 3:')}</strong>{' '}
+                {tx(
+                  'Prepare specs, quotation and samples, then send the inquiry through the source platform.',
+                  'เตรียมสเปก ใบเสนอราคา และตัวอย่าง แล้วส่งข้อความผ่านแพลตฟอร์ม',
+                )}
               </li>
               <li>
-                <strong>วันที่ 4–7:</strong> ติดตามผลตามลำดับใน Trade Desk และบันทึกความคืบหน้าใน Pipeline
+                <strong>{tx('Days 4–7:', 'วันที่ 4–7:')}</strong>{' '}
+                {tx(
+                  'Follow up using the Trade Desk sequence and record progress in your pipeline.',
+                  'ติดตามผลตามลำดับใน Trade Desk และบันทึกความคืบหน้าใน Pipeline',
+                )}
               </li>
             </ol>
             <div className="next-steps__actions">
               <Link to="/trade-desk" className="btn btn--primary">
-                ไปที่ Trade Desk <ArrowRight size={16} />
+                {tx('Go to Trade Desk', 'ไปที่ Trade Desk')} <ArrowRight size={16} />
               </Link>
               <Link to="/suppliers" className="btn btn--ghost">
-                ค้นหาซัพพลายเออร์ <ArrowRight size={16} />
+                {tx('Find suppliers', 'ค้นหาซัพพลายเออร์')} <ArrowRight size={16} />
               </Link>
             </div>
           </div>

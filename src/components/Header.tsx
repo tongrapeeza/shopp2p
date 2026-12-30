@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  ChevronDown,
   FilePlus2,
   Grid2X2,
   HelpCircle,
@@ -15,20 +14,30 @@ import {
   X,
 } from 'lucide-react';
 import Logo from './Logo';
+import LanguageSwitch from './LanguageSwitch';
 import { useApp } from '../AppContext';
-
-const primaryNav = [
-  { label: 'All Categories', to: '/#trending', icon: Grid2X2 },
-  { label: 'Sourcing 3.0', to: '/suppliers', icon: Sparkles },
-  { label: 'Secured Trading Service', to: '/trade-desk#risk', icon: ShieldCheck },
-  { label: 'Video Channel', to: '/suppliers#platforms', icon: Video },
-  { label: 'Top-ranking Products', to: '/#trending', icon: TrendingUp },
-];
+import { useI18n } from '../i18n';
 
 export default function Header() {
   const { openRfq, basketCount, addToBasket, showToast } = useApp();
+  const { lang, tx } = useI18n();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
+
+  const primaryNav = [
+    { label: tx('All Categories', 'ทุกหมวดหมู่'), to: '/#trending', icon: Grid2X2 },
+    { label: 'Sourcing 3.0', to: '/suppliers', icon: Sparkles },
+    { label: tx('Secured Trading Service', 'บริการซื้อขายปลอดภัย'), to: '/trade-desk#risk', icon: ShieldCheck },
+    { label: tx('Video Channel', 'ช่องวิดีโอ'), to: '/suppliers#platforms', icon: Video },
+    { label: tx('Top-ranking Products', 'สินค้ายอดนิยม'), to: '/#trending', icon: TrendingUp },
+  ];
+
+  const exploreLinks = [
+    { label: tx('Home', 'หน้าแรก'), to: '/', icon: Sparkles },
+    { label: tx('Buyer Leads (live report)', 'ประกาศซื้อ (รายงานสด)'), to: '/buyer-leads', icon: TrendingUp },
+    { label: tx('Supplier Discovery', 'ค้นหาซัพพลายเออร์'), to: '/suppliers', icon: PackageSearch },
+    { label: tx('Trade Desk & Calculator', 'Trade Desk และเครื่องคำนวณ'), to: '/trade-desk', icon: ShieldCheck },
+  ];
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -41,9 +50,18 @@ export default function Header() {
     };
   }, [drawerOpen]);
 
+  useEffect(() => {
+    // Close the drawer whenever the language changes.
+    setDrawerOpen(false);
+  }, [lang]);
+
   const handleInquiry = () => {
     addToBasket();
-    showToast(`Inquiry basket: ${basketCount + 1} item${basketCount === 0 ? '' : 's'}. Saved on this device.`);
+    showToast(
+      lang === 'th'
+        ? `ตะกร้าใบเสนอราคา: ${basketCount + 1} รายการ (บันทึกในอุปกรณ์นี้)`
+        : `Inquiry basket: ${basketCount + 1} item${basketCount === 0 ? '' : 's'}. Saved on this device.`,
+    );
   };
 
   return (
@@ -55,75 +73,77 @@ export default function Header() {
           <div className="header-actions">
             <button type="button" className="head-action head-action--rfq" onClick={() => openRfq()}>
               <FilePlus2 size={17} />
-              <span>Post My RFQ</span>
+              <span>{tx('Post My RFQ', 'สร้างคำขอซื้อ (RFQ)')}</span>
             </button>
             <Link to="/buyer-leads" className="head-action">
               <span className="head-action__icon">
                 <MessageSquareText size={17} />
                 <i>2</i>
               </span>
-              <span>Messages</span>
+              <span>{tx('Messages', 'ข้อความ')}</span>
             </Link>
             <button type="button" className="head-action" onClick={handleInquiry}>
               <span className="head-action__icon">
                 <PackageSearch size={17} />
                 <i>{basketCount}</i>
               </span>
-              <span>Inquiry Basket</span>
+              <span>{tx('Inquiry Basket', 'ใบเสนอราคา')}</span>
             </button>
             <button
               type="button"
               className="head-action head-action--signin"
               onClick={() =>
-                showToast('Demo mode: browsing is open to everyone. Sign-in is not required for buyer leads.')
+                showToast(
+                  tx(
+                    'Demo mode: browsing is open to everyone. Sign-in is not required for buyer leads.',
+                    'โหมดเดโม: เปิดให้เข้าชมได้ทุกคน ไม่ต้องเข้าสู่ระบบเพื่อดูประกาศซื้อ',
+                  ),
+                )
               }
             >
-              Sign In
+              {tx('Sign In', 'เข้าสู่ระบบ')}
             </button>
+            <LanguageSwitch />
           </div>
 
-          <button
-            type="button"
-            className="mobile-menu-btn"
-            aria-label="Open menu"
-            onClick={() => setDrawerOpen(true)}
-          >
-            <Menu size={22} />
-          </button>
+          <div className="header-mobile-tools">
+            <LanguageSwitch compact />
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              aria-label={tx('Open menu', 'เปิดเมนู')}
+              onClick={() => setDrawerOpen(true)}
+            >
+              <Menu size={22} />
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="header-sub">
         <div className="container header-sub__inner">
-          <nav className="header-sub__nav" aria-label="Primary">
+          <nav className="header-sub__nav" aria-label={tx('Primary', 'เมนูหลัก')}>
             {primaryNav.map((item) => (
-              <Link key={item.label} to={item.to} className="sub-link">
+              <Link key={item.to + item.label} to={item.to} className="sub-link">
                 <item.icon size={14} />
                 <span>{item.label}</span>
               </Link>
             ))}
           </nav>
-          <nav className="header-sub__nav header-sub__nav--right" aria-label="Secondary">
+          <nav className="header-sub__nav header-sub__nav--right" aria-label={tx('Secondary', 'เมนูรอง')}>
             <NavLink to="/buyer-leads" className={({ isActive }) => `sub-link sub-link--hot ${isActive ? 'is-active' : ''}`}>
-              Buyer Leads
+              {tx('Buyer Leads', 'ประกาศซื้อ')}
               <em>LIVE</em>
             </NavLink>
             <NavLink to="/suppliers" className={({ isActive }) => `sub-link ${isActive ? 'is-active' : ''}`}>
-              Suppliers
+              {tx('Suppliers', 'ซัพพลายเออร์')}
             </NavLink>
             <NavLink to="/trade-desk" className={({ isActive }) => `sub-link ${isActive ? 'is-active' : ''}`}>
               Trade Desk
             </NavLink>
             <Link to="/trade-desk#documents" className="sub-link">
-              Help
+              {tx('Help', 'ช่วยเหลือ')}
             </Link>
-            <button
-              type="button"
-              className="sub-link sub-link--lang"
-              onClick={() => showToast('Language demo: interface content is available in English and Thai.')}
-            >
-              English <ChevronDown size={13} />
-            </button>
           </nav>
         </div>
       </div>
@@ -134,40 +154,44 @@ export default function Header() {
             className="mobile-drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="Site menu"
+            aria-label={tx('Site menu', 'เมนูเว็บไซต์')}
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="mobile-drawer__head">
               <Logo compact />
-              <button type="button" className="icon-btn" aria-label="Close menu" onClick={() => setDrawerOpen(false)}>
+              <button type="button" className="icon-btn" aria-label={tx('Close menu', 'ปิดเมนู')} onClick={() => setDrawerOpen(false)}>
                 <X size={20} />
               </button>
             </div>
+
+            <div className="mobile-drawer__lang">
+              <span>{tx('Language', 'ภาษา')}</span>
+              <LanguageSwitch />
+            </div>
+
             <button type="button" className="btn btn--primary btn--block" onClick={() => { setDrawerOpen(false); openRfq(); }}>
-              <FilePlus2 size={17} /> Post My RFQ
+              <FilePlus2 size={17} /> {tx('Post My RFQ', 'สร้างคำขอซื้อ (RFQ)')}
             </button>
-            <div className="mobile-drawer__section">Explore</div>
-            {[
-              { label: 'Home', to: '/', icon: Sparkles },
-              { label: 'Buyer Leads (live report)', to: '/buyer-leads', icon: TrendingUp },
-              { label: 'Supplier Discovery', to: '/suppliers', icon: PackageSearch },
-              { label: 'Trade Desk & Calculator', to: '/trade-desk', icon: ShieldCheck },
-            ].map((item) => (
+            <div className="mobile-drawer__section">{tx('Explore', 'สำรวจ')}</div>
+            {exploreLinks.map((item) => (
               <Link key={item.to} to={item.to} className="mobile-drawer__link">
                 <item.icon size={18} />
                 {item.label}
               </Link>
             ))}
-            <div className="mobile-drawer__section">Sourcing</div>
+            <div className="mobile-drawer__section">{tx('Sourcing', 'การจัดหา')}</div>
             {primaryNav.map((item) => (
-              <Link key={item.label} to={item.to} className="mobile-drawer__link">
+              <Link key={item.to + item.label} to={item.to} className="mobile-drawer__link">
                 <item.icon size={18} />
                 {item.label}
               </Link>
             ))}
             <div className="mobile-drawer__note">
               <HelpCircle size={16} />
-              Demo site. Buyer leads link to their original public listings.
+              {tx(
+                'Demo site. Buyer leads link to their original public listings.',
+                'เว็บเดโม: ประกาศซื้อทุกแถวลิงก์ไปยังต้นฉบับสาธารณะ',
+              )}
             </div>
           </aside>
         </div>

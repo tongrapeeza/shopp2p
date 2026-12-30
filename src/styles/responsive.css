@@ -80,6 +80,11 @@
 
   .mobile-menu-btn {
     display: grid;
+    margin-left: 0;
+  }
+
+  .header-mobile-tools {
+    display: flex;
   }
 
   .header-main__inner {

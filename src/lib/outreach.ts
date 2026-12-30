@@ -4,9 +4,9 @@ import { formatDateEn } from './format';
 export type EmailStage = 'first' | 'followup1' | 'followup2';
 
 function greeting(lead: Lead) {
-  if (lead.contactPerson && !/protected|ไม่เปิดเผย/i.test(lead.contactPerson)) {
+  if (lead.contactPerson && !/protected|not disclosed|ไม่เปิดเผย/i.test(lead.contactPerson)) {
     const first = lead.contactPerson.split(/[\s(]/)[0];
-    if (first && first.length > 1 && /^[A-Za-z]/.test(first)) return `Dear ${first},`;
+    if (first && first.length > 1 && !first.includes('*') && /^[A-Za-z]/.test(first)) return `Dear ${first},`;
   }
   return 'Dear Purchasing Team,';
 }

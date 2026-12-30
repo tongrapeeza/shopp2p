@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CheckCircle2, X } from 'lucide-react';
 import { AppContext, type RfqPrefill } from './AppContext';
+import { I18nProvider } from './i18n';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import RfqModal from './components/RfqModal';
@@ -112,7 +113,9 @@ export default function App() {
   const basename = import.meta.env.BASE_URL.replace(/\/$/, '');
   return (
     <BrowserRouter basename={basename || undefined}>
-      <AppShell />
+      <I18nProvider>
+        <AppShell />
+      </I18nProvider>
     </BrowserRouter>
   );
 }
