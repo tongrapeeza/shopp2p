@@ -1,0 +1,479 @@
+[
+  {
+    "slug": "ambulance",
+    "file": "/assets/photos/ambulance.jpg",
+    "title": "Ambulance",
+    "article": "https://en.wikipedia.org/wiki/Ambulance",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Stockholm%2C_ambulans%2C_2014%2C_21.jpg/3840px-Stockholm%2C_ambulans%2C_2014%2C_21.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "bathtub",
+    "file": "/assets/photos/bathtub.jpg",
+    "title": "Bathtub",
+    "article": "https://en.wikipedia.org/wiki/Bathtub",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/2/23/Clawfoot_bathtub.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "china-machinery",
+    "file": "/assets/photos/china-machinery.jpg",
+    "title": "Industrial robot",
+    "article": "https://en.wikipedia.org/wiki/Industrial_robot",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Automation_of_foundry_with_robot.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "cnc-machine",
+    "file": "/assets/photos/cnc-machine.jpg",
+    "title": "Computer numerical control",
+    "article": "https://en.wikipedia.org/wiki/Computer_numerical_control",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/a/ac/CNC_machine.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "easy-sourcing",
+    "file": "/assets/photos/easy-sourcing.jpg",
+    "title": "Coworking",
+    "article": "https://en.wikipedia.org/wiki/Coworking",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Coworking_space_S2M_Utrecht%2C_the_Netherlands.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "egg-incubator",
+    "file": "/assets/photos/egg-incubator.jpg",
+    "title": "Incubator (egg)",
+    "article": "https://en.wikipedia.org/wiki/Incubator_(egg)",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/5/53/Egg_incubator.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "electric-bike",
+    "file": "/assets/photos/electric-bike.jpg",
+    "title": "E-bike",
+    "article": "https://en.wikipedia.org/wiki/E-bike",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Electric_Wheels_in_Fort_Lauderdale%2C_Florida.jpg/3840px-Electric_Wheels_in_Fort_Lauderdale%2C_Florida.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "event-fashion",
+    "file": "/assets/photos/event-fashion.jpg",
+    "title": "Fashion show",
+    "article": "https://en.wikipedia.org/wiki/Fashion_show",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Diane_von_F%C3%BCrstenberg_Spring-Summer_2014_06.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "event-robot",
+    "file": "/assets/photos/event-robot.jpg",
+    "title": "Humanoid robot",
+    "article": "https://en.wikipedia.org/wiki/Humanoid_robot",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/3/34/Valkyrie-robot-3.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "event-secure",
+    "file": "/assets/photos/event-secure.jpg",
+    "title": "Closed-circuit television",
+    "article": "https://en.wikipedia.org/wiki/Closed-circuit_television",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Three_Surveillance_cameras.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "excavators",
+    "file": "/assets/photos/excavators.jpg",
+    "title": "Excavator",
+    "article": "https://en.wikipedia.org/wiki/Excavator",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Excavator_Postiguet_Beach_2.jpg/3840px-Excavator_Postiguet_Beach_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "farm-tractor",
+    "file": "/assets/photos/farm-tractor.jpg",
+    "title": "Tractor",
+    "article": "https://en.wikipedia.org/wiki/Tractor",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/8/85/Ford_8N.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "fence",
+    "file": "/assets/photos/fence.jpg",
+    "title": "Fence",
+    "article": "https://en.wikipedia.org/wiki/Fence",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Westtown.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "forklift",
+    "file": "/assets/photos/forklift.jpg",
+    "title": "Forklift",
+    "article": "https://en.wikipedia.org/wiki/Forklift",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Forklift_Truck-no_lines.svg/960px-Forklift_Truck-no_lines.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "hero-prefab",
+    "file": "/assets/photos/hero-prefab.jpg",
+    "title": "Modular building",
+    "article": "https://en.wikipedia.org/wiki/Modular_building",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/7/75/Vivienda_prefabricada.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "hot-auto",
+    "file": "/assets/photos/hot-auto.jpg",
+    "title": "Car",
+    "article": "https://en.wikipedia.org/wiki/Car",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg/3840px-White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "hot-bags",
+    "file": "/assets/photos/hot-bags.jpg",
+    "title": "Suitcase",
+    "article": "https://en.wikipedia.org/wiki/Suitcase",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Suitcase1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "hot-computer",
+    "file": "/assets/photos/hot-computer.jpg",
+    "title": "Laptop",
+    "article": "https://en.wikipedia.org/wiki/Laptop",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Laptop_collage.jpg/3840px-Laptop_collage.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "hot-furniture",
+    "file": "/assets/photos/hot-furniture.jpg",
+    "title": "Couch",
+    "article": "https://en.wikipedia.org/wiki/Couch",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/2009-05-16_Main_office_lobby_at_Hampton_Forest_Apartments.jpg/3840px-2009-05-16_Main_office_lobby_at_Hampton_Forest_Apartments.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "hot-lighting",
+    "file": "/assets/photos/hot-lighting.jpg",
+    "title": "LED lamp",
+    "article": "https://en.wikipedia.org/wiki/LED_lamp",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Led-lampa.jpg/3840px-Led-lampa.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-barley",
+    "file": "/assets/photos/lead-barley.jpg",
+    "title": "Barley",
+    "article": "https://en.wikipedia.org/wiki/Barley",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/2/20/Barley_%28Hordeum_vulgare%29_-_United_States_National_Arboretum_-_24_May_2009.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-cardamom",
+    "file": "/assets/photos/lead-cardamom.jpg",
+    "title": "Cardamom",
+    "article": "https://en.wikipedia.org/wiki/Cardamom",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg/3840px-02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-cashew",
+    "file": "/assets/photos/lead-cashew.jpg",
+    "title": "Cashew",
+    "article": "https://en.wikipedia.org/wiki/Cashew",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/6/64/Cashew_apples.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-charcoal",
+    "file": "/assets/photos/lead-charcoal.jpg",
+    "title": "Charcoal",
+    "article": "https://en.wikipedia.org/wiki/Charcoal",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Charcoal_8.jpg/3840px-Charcoal_8.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-foam",
+    "file": "/assets/photos/lead-foam.jpg",
+    "title": "Pillow",
+    "article": "https://en.wikipedia.org/wiki/Pillow",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Pillows_on_a_hotel_bed.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-packaging",
+    "file": "/assets/photos/lead-packaging.jpg",
+    "title": "Cardboard box",
+    "article": "https://en.wikipedia.org/wiki/Cardboard_box",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Box.agr.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-pulses",
+    "file": "/assets/photos/lead-pulses.jpg",
+    "title": "Lentil",
+    "article": "https://en.wikipedia.org/wiki/Lentil",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/d/da/3_types_of_lentil.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-solar",
+    "file": "/assets/photos/lead-solar.jpg",
+    "title": "Solar panel",
+    "article": "https://en.wikipedia.org/wiki/Solar_panel",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Dji_fly_20230602_13826_PM_27_1719032149374_photo_optimized.jpg/3840px-Dji_fly_20230602_13826_PM_27_1719032149374_photo_optimized.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "lead-tuna",
+    "file": "/assets/photos/lead-tuna.jpg",
+    "title": "Yellowfin tuna",
+    "article": "https://en.wikipedia.org/wiki/Yellowfin_tuna",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/3/39/Thunnus_albacares_-_Almcglashan_-_207078977.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "motorcycle",
+    "file": "/assets/photos/motorcycle.jpg",
+    "title": "Motorcycle",
+    "article": "https://en.wikipedia.org/wiki/Motorcycle",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/5/50/Istockphoto-114285168-612x612.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "prefab-house",
+    "file": "/assets/photos/prefab-house.jpg",
+    "title": "Modular building",
+    "article": "https://en.wikipedia.org/wiki/Modular_building",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/7/75/Vivienda_prefabricada.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "prime-collection",
+    "file": "/assets/photos/prime-collection.jpg",
+    "title": "Aeron chair",
+    "article": "https://en.wikipedia.org/wiki/Aeron_chair",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Aeron_chair_Brooklyn_Museum.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "rice-milling-machine",
+    "file": "/assets/photos/rice-milling-machine.jpg",
+    "title": "White rice",
+    "article": "https://en.wikipedia.org/wiki/White_rice",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Half_a_cup_of_rice._Brown_rice_is_the_best_choice.JPG/3840px-Half_a_cup_of_rice._Brown_rice_is_the_best_choice.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "service-awards",
+    "file": "/assets/photos/service-awards.jpg",
+    "title": "Trophy",
+    "article": "https://en.wikipedia.org/wiki/Trophy",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Benin%2C_Championnats_nationaux_de_scrabble_2019%2C_troph%C3%A9es.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "service-custom",
+    "file": "/assets/photos/service-custom.jpg",
+    "title": "Textile printing",
+    "article": "https://en.wikipedia.org/wiki/Textile_printing",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/4/40/Auto_Printing_Machine.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "service-expo",
+    "file": "/assets/photos/service-expo.jpg",
+    "title": "Convention center",
+    "article": "https://en.wikipedia.org/wiki/Convention_center",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Hannover_Messegel%C3%A4nde.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "service-factory",
+    "file": "/assets/photos/service-factory.jpg",
+    "title": "Factory",
+    "article": "https://en.wikipedia.org/wiki/Factory",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/7/71/Wolfsburg_VW-Werk.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "sink",
+    "file": "/assets/photos/sink.jpg",
+    "title": "Sink",
+    "article": "https://en.wikipedia.org/wiki/Sink",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Luxury_sink.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "storage-cage",
+    "file": "/assets/photos/storage-cage.jpg",
+    "title": "Warehouse",
+    "article": "https://en.wikipedia.org/wiki/Warehouse",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Warehouse_in_New_Jersey_where_trucks_deliver_granite_slabs.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trade-show-feature",
+    "file": "/assets/photos/trade-show-feature.jpg",
+    "title": "Shanghai",
+    "article": "https://en.wikipedia.org/wiki/Shanghai",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Huangpu_Park_20124-Shanghai_%2832208802494%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-construction",
+    "file": "/assets/photos/trend-construction.jpg",
+    "title": "Excavator",
+    "article": "https://en.wikipedia.org/wiki/Excavator",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Excavator_Postiguet_Beach_2.jpg/3840px-Excavator_Postiguet_Beach_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-decoration",
+    "file": "/assets/photos/trend-decoration.jpg",
+    "title": "Living room",
+    "article": "https://en.wikipedia.org/wiki/Living_room",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/4/46/Sittingroom-edit1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-electronics",
+    "file": "/assets/photos/trend-electronics.jpg",
+    "title": "Headphones",
+    "article": "https://en.wikipedia.org/wiki/Headphones",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/0/00/S%C5%82uchawki_referencyjne_K-701_firmy_AKG.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-fashion",
+    "file": "/assets/photos/trend-fashion.jpg",
+    "title": "Sunglasses",
+    "article": "https://en.wikipedia.org/wiki/Sunglasses",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/8/89/Allef_Vinicius_2016-10-20_%28Unsplash%29_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-gifts",
+    "file": "/assets/photos/trend-gifts.jpg",
+    "title": "Christmas gift",
+    "article": "https://en.wikipedia.org/wiki/Christmas_gift",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/6/62/Gifts_xmas.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-metal-machinery",
+    "file": "/assets/photos/trend-metal-machinery.jpg",
+    "title": "Lathe",
+    "article": "https://en.wikipedia.org/wiki/Lathe",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/6/68/HwacheonCentreLathe_460x1000.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-pet",
+    "file": "/assets/photos/trend-pet.jpg",
+    "title": "Dog",
+    "article": "https://en.wikipedia.org/wiki/Dog",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/0/05/Lengthy_body_Kanni.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-pump",
+    "file": "/assets/photos/trend-pump.jpg",
+    "title": "Pump",
+    "article": "https://en.wikipedia.org/wiki/Pump",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Jet_pump.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-stationery",
+    "file": "/assets/photos/trend-stationery.jpg",
+    "title": "Stationery",
+    "article": "https://en.wikipedia.org/wiki/Stationery",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Stationery_at_a_shop_in_HiroshimaP1010373.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-vehicle-parts",
+    "file": "/assets/photos/trend-vehicle-parts.jpg",
+    "title": "Tire",
+    "article": "https://en.wikipedia.org/wiki/Tire",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Large_tyre.jpg/3840px-Large_tyre.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-vehicles",
+    "file": "/assets/photos/trend-vehicles.jpg",
+    "title": "Electric car",
+    "article": "https://en.wikipedia.org/wiki/Electric_car",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/IBMTorontoSoftwareLabEVChargers4.jpg/3840px-IBMTorontoSoftwareLabEVChargers4.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "trend-yiwu",
+    "file": "/assets/photos/trend-yiwu.jpg",
+    "title": "Yiwu",
+    "article": "https://en.wikipedia.org/wiki/Yiwu",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/201706_Overview_of_Yiwu_International_Trading_Town.jpg/3840px-201706_Overview_of_Yiwu_International_Trading_Town.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  },
+  {
+    "slug": "wpc",
+    "file": "/assets/photos/wpc.jpg",
+    "title": "Wood–plastic composite",
+    "article": "https://en.wikipedia.org/wiki/Wood%E2%80%93plastic_composite",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/9/93/Wood_plastic_composite.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "provider": "Wikipedia / Wikimedia Commons",
+    "note": "Reference photo used for prototype UI. Check the article/file page for the applicable licence and attribution before production use."
+  }
+]

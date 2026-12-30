@@ -1,54 +1,101 @@
-# Vite GitHub Pages deployment template
+# ShopP2P — Global B2B Sourcing & Buyer Leads
 
-A simple but robust deployment of a Vite app to GitHub Pages. This project uses React + TypeScript as an example, but [you can easily switch to a different stack by following the instructions below](#switching-away-from-react--typescript).
+เว็บไซต์ต้นแบบ (demo) สำหรับธุรกิจซื้อขายสินค้าระหว่างประเทศ ตามโครงสร้างหน้าแรกของต้นแบบที่แนบมา (Made-in-China.com) แต่ใช้แบรนด์และองค์ประกอบของตัวเอง พร้อมเครื่องมือทำงานจริงสำหรับบทบาท Trading / Sourcing Agent:
 
-[The Actions workflow](./.github/workflows/publish.yaml) is built from a combination of the [Vite documentation on static sites][vite-static], the documentation from the various GitHub Actions in use and my own wisdom.
+1. **Home** — หน้าแรกตามต้นแบบ: hero search, categories, trending products, 3 หมวดสินค้า, Easy Sourcing, Secured Trading Service, Sourcing Solutions, Trade Shows, Hot Items, footer
+2. **Buyer Leads** — ตารางประกาศความต้องการซื้อ 13 รายการ คัดจากประกาศสาธารณะจริง พร้อมคะแนนโอกาส ลิงก์แหล่งที่มา วันที่ค้นหา วิเคราะห์ความเสี่ยง และปุ่มบันทึก Pipeline
+3. **Supplier Discovery** — แพลตฟอร์มค้นหาซัพพลายเออร์ 10 แห่ง, sourcing brief 8 กลุ่มสินค้า (คลัสเตอร์แหล่งผลิต เอกสาร และ QC), ขั้นตอนคัดเลือก 7 ขั้น, เช็กลิสต์ตรวจโรงงาน และเทมเพลต RFQ ซัพพลายเออร์
+4. **Trade Desk** — เครื่องคำนวณต้นทุนนำเข้า–ราคาขาย–กำไร–ค่าคอมมิชชัน, ลำดับอีเมลติดต่อ 3 จังหวะ + RFQ ซัพพลายเออร์, แผนเจรจา 7 ขั้น, เอกสารการค้า 10 ฉบับ, เงื่อนไขชำระเงิน และ Incoterms 2020
 
-[vite-static]: https://vitejs.dev/guide/static-deploy.html
+## เริ่มใช้งาน
 
-## Create a new repo from this template
-
-Press the _Use this template_ button (or equivalent for your language) near where the _Code_ button usually is.
-[See GitHub's docs on creating a repository from a template][template-docs] for more details.
-
-Once created, the repo's Pages configuration needs to be switched to GitHub Actions mode.
-Go to the repo > _Settings_ > _Pages_ > and change _Source_ to **GitHub Actions**.
-[See _Publishing with a custom GitHub Actions workflow_ in GitHub's documentation][pages-actions-publishing].
-
-[template-docs]: https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template#creating-a-repository-from-a-template
-[pages-actions-publishing]: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site#publishing-with-a-custom-github-actions-workflow
-
-## Switching away from React + TypeScript
-
-1. Create a new project using the desired create-vite template by [following the Vite getting started guide][vite-get-started].
-2. Copy the contents of the `.github` directory from this repo to your new project -- it'll work with any project generated from Vite's templates.
-
-[vite-get-started]: https://vitejs.dev/guide/
-
-## Fixing the broken Vite logo (fix now merged upstream!)
-
-When production building the app for GitHub Pages, you'll notice the that the Vite logo ends up broken.
-
-[I'm not the only one to have noticed](https://github.com/vitejs/vite/issues/10601). [A fix was suggested here](https://github.com/vitejs/vite/issues/7358), which I've implemented in this project.
-
-This occurs because the `img` `src` directly refers to the build-generated `/vite.svg` and React does not preprocess `src` attributes to add the configured `base`.
-The fix is to import `/vite.svg` just like any other resource in React:
-
-```ts
-import viteLogo from '/vite.svg'
-// ...
-<img src={viteLogo} className="logo" alt="Vite logo" />
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build -> dist/ (base path /shopp2p/)
+npm run preview    # preview production build at http://localhost:4173/shopp2p/
 ```
 
-To make things a bit more tricky, this issues does not show up when running `npm run dev` -- only when running `npm run build` (followed by `npm run preview` for testing locally):
+ต้องใช้ Node.js 20+ (พัฒนาและทดสอบบน Node 26)
 
-```shell
-# This will replicate the issue
-npm run build -- --base /test
-npm run preview -- --base /test
+## GitHub Pages
 
-# This will NOT replicate the issue
-npm run dev -- --base /test
+- เว็บออนไลน์: **https://tongrapeeza.github.io/shopp2p/**
+- Deploy อัตโนมัติด้วย GitHub Actions workflow `.github/workflows/publish.yaml` ทุกครั้งที่ push ไปที่ branch `main` (หรือสั่ง Run workflow ด้วยตนเองในแท็บ Actions)
+- ขั้นตอน build: `npm install` → `npm run build` → อัปโหลด `dist/` ขึ้น GitHub Pages
+- หลัง build มี `scripts/postbuild.mjs` สร้าง `dist/404.html` (ให้ deep link เช่น `/shopp2p/buyer-leads` ทำงาน) และ `dist/.nojekyll`
+- โปรเจกต์ตั้ง `base` เป็น `/shopp2p/` สำหรับ GitHub Pages; หาก deploy บนโดเมนรากหรือโฮสต์อื่นให้ตั้ง `BASE_PATH=/` ตอน build
+
+## โครงสร้างโปรเจกต์
+
+```
+src/
+  App.tsx                 # routing, global RFQ modal, toast
+  AppContext.tsx          # shared app actions
+  pages/
+    Home.tsx              # หน้าแรกตามต้นแบบ
+    BuyerLeads.tsx        # ตารางรายงานผู้ซื้อ + filters + access/method
+    Suppliers.tsx         # supplier discovery & verification
+    TradeDesk.tsx         # calculator, outreach, negotiation, docs
+  components/             # Header, Footer, Logo, Modal, Photo, RfqModal, LeadDetailModal, EmailModal
+  data/
+    leads.ts              # ข้อมูล lead ที่ตรวจสอบจากแหล่งสาธารณะ (30 ธ.ค. 2026)
+    catalog.ts            # หมวดสินค้า/บริการบนหน้าแรก
+    suppliers.ts          # แพลตฟอร์ม, sourcing briefs, workflow, red flags
+    trade.ts              # เอกสารการค้า, เงื่อนไขชำระ, Incoterms, แผนเจรจา
+    asset-credits.json    # แหล่งที่มาของภาพประกอบ
+  lib/
+    format.ts             # วันที่/ธง/ตัวเลข
+    outreach.ts           # เทมเพลตอีเมลภาษาอังกฤษ
+  styles/                 # CSS แยกโมดูล + responsive
+public/assets/photos/     # ภาพประกอบที่ดาวน์โหลดและ resize แล้ว
+scripts/                  # scripts สำหรับดึงภาพและ QA (Playwright/Chrome)
 ```
 
-[I've raised an MR to fix this](https://github.com/vitejs/vite/pull/12374) for anyone generating projects in the future. **Update 2023-03-11: Now merged!**
+## ข้อมูล Buyer Leads
+
+- **วันที่ค้นหา/ตรวจสอบ:** 30 ธันวาคม 2026
+- **แหล่งข้อมูล:** หน้าเว็บสาธารณะของ [go4WorldBusiness](https://www.go4worldbusiness.com) (10 รายการ) และ [Freshdi](https://freshdi.com) (3 รายการ)
+- **หลักการ:** ทุกแถวมีลิงก์ต้นฉบับ เราไม่แต่งชื่อบริษัท อีเมล เบอร์โทร หรือคำสั่งซื้อ และไม่เติมข้อมูลติดต่อที่ถูกปิดบนแพลตฟอร์ม
+- **สถานะ:**
+  - Platform verified (10 รายการ) = แพลตฟอร์มติดป้าย VERIFIED / Confirmed / Verification L2–L3 และประกาศยังใช้งานได้ แต่ **ยังต้องทำ KYC ของเราเองก่อนทำสัญญา**
+  - Need verification (1 รายการ) = บัญชี Freshdi L0 ไม่มีเงื่อนไขการค้า/ชำระเงิน
+  - High risk / expired (2 รายการ) = มีรีวิวกล่าวหาเรื่องค่าธรรมเนียมประมูลล่วงหน้า หรือประกาศหมดอายุและมีรีวิว “Fake buying request”
+- **คะแนนโอกาส (0–100):** รวมจาก 5 ด้าน ด้านละ 20 คะแนน — ความชัดเจนของความต้องการ, ความสดใหม่, ความเหมาะกับขนาดออร์เดอร์, ความปลอดภัยการชำระเงิน, ความน่าเชื่อถือ/ความเสี่ยง เป็นเกณฑ์ภายในเพื่อจัดลำดับความสำคัญ ไม่ใช่การรับประกันคำสั่งซื้อ
+
+### ค่าใช้จ่ายในการเข้าถึง (ตรวจสอบเมื่อ 30 ธ.ค. 2026)
+
+| แพลตฟอร์ม | การเข้าถึงสาธารณะ | ค่าใช้จ่าย / ข้อจำกัด |
+|---|---|---|
+| go4WorldBusiness | ดู Buy Leads ได้ | สมัครฟรี; พรีเมียมเริ่ม **$75/เดือน** (Silver ชำระ 6 เดือนล่วงหน้า **$449**), Gold **$92/เดือน** ($549/6 เดือน), Gold+ **$100/เดือน** ($599/6 เดือน) — ราคาตามหน้า pricing อย่างเป็นทางการ การติดต่อผู้ซื้อขึ้นกับสิทธิ์แพ็กเกจ |
+| Freshdi | ดู RFQ ได้ | สมัครฟรี; ต้องส่ง quotation ผ่านแพลตฟอร์ม บางประกาศไม่อนุญาตให้แชร์ข้อมูลติดต่อ; หน้าเว็บสาธารณะไม่แสดงราคาแพ็กเกจ/เครดิตที่ชัดเจน — ตรวจสอบก่อนชำระเงิน |
+| Alibaba / Global Sources / Made-in-China / IndiaMART / Europages / Kompass / TradeKey / EC21 | ค้นหาบางส่วนได้ฟรี | การดูข้อมูลติดต่อเต็ม/Respond RFQ/แพ็กเกจซัพพลายเออร์มีค่าใช้จ่ายแตกต่างกันตามแพลตฟอร์มและประเทศ — ตรวจสอบหน้าทางการก่อนสมัคร |
+
+> หมายเหตุ: ราคาและเงื่อนไขของแพลตฟอร์มอาจเปลี่ยนแปลง โปรดตรวจสอบหน้าทางการล่าสุดก่อนชำระเงิน
+
+## ฟีเจอร์ที่ทำงานในเดโม
+
+- ค้นหาในหน้าแรกพร้อม suggestions แล้วส่งต่อไปกรอง Buyer Leads / Supplier briefs
+- กรองตามสถานะ หมวด แพลตฟอร์ม และคำค้น; เรียงตามคะแนนหรือวันที่
+- เปิดรายละเอียด lead: ข้อมูลติดต่อที่เปิดเผย, เช็กลิสต์ due diligence (บันทึกใน localStorage), คะแนนรายด้าน, ลิงก์ต้นฉบับ
+- ร่างอีเมลภาษาอังกฤษ 3 จังหวะ (First contact / Follow-up Day 3 / Day 7) ต่อ lead และคัดลอกได้
+- บันทึก Pipeline และ RFQ draft ลง `localStorage` ของเบราว์เซอร์ (ไม่มี backend)
+- เครื่องคำนวณต้นทุน: ต้นทุนสินค้า ค่าขนส่ง ประกัน อากร VAT ค่าขนส่งภายใน ค่าธรรมเนียมธนาคาร ค่าคอมมิชชัน และกำไรเป้าหมาย
+- เทมเพลต RFQ ซัพพลายเออร์, แผนเจรจา, เอกสารการค้า, ตารางเปรียบเทียบเงื่อนไขชำระเงิน/Incoterms
+
+## ข้อจำกัดและความปลอดภัย
+
+- เว็บไซต์นี้เป็น **เดโมสำหรับวางแผนงาน** ไม่มีระบบรับชำระเงิน ไม่มีเซิร์ฟเวอร์เก็บข้อมูล และไม่ส่งอีเมล/RFQ ออกไปจริง
+- ข้อมูลที่กรอกในฟอร์ม RFQ และ Pipeline เก็บใน `localStorage` ของเบราว์เซอร์คุณเท่านั้น
+- ไม่มีส่วนเกี่ยวข้องกับ Made-in-China.com, Alibaba, Freshdi, go4WorldBusiness หรือแพลตฟอร์มอื่นที่กล่าวถึง
+- ภาพประกอบเป็นภาพอ้างอิงจาก Wikipedia / Wikimedia Commons เพื่อการสาธิตเท่านั้น ดูรายการแหล่งที่มาได้ที่ [`src/data/asset-credits.json`](src/data/asset-credits.json) — ก่อนใช้งานจริงควรตรวจสอบลิขสิทธิ์/แทนที่ด้วยภาพสินค้าของคุณเอง
+- ก่อนติดต่อหรือโอนเงิน: ตรวจสอบนิติบุคคล คู่สัญญา เลขบัญชี beneficiary เอกสารศุลกากร และปรึกษาผู้เชี่ยวชาญด้านกฎหมาย/ภาษีของประเทศคุณ
+
+## QA
+
+```bash
+node scripts/qa-flows.mjs    # ต้องรัน dev server ที่ 127.0.0.1:5173 ก่อน
+node scripts/qa-shots.mjs "/,/buyer-leads,/suppliers,/trade-desk" 1440
+```
+
+`qa-flows.mjs` ใช้ Chrome ที่ติดตั้งในเครื่องผ่าน `playwright-core` เพื่อทดสอบ modal, ตัวกรอง, การบันทึก Pipeline, RFQ, เครื่องคำนวณ และตรวจ overflow บนมือถือ (390px)

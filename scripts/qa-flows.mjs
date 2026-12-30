@@ -1,0 +1,179 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+
+const base = process.env.QA_BASE || 'http://127.0.0.1:5173';
+const browser = await chromium.launch({
+  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  headless: true,
+});
+
+const results = [];
+async function run(name, fn) {
+  try {
+    const detail = await fn();
+    results.push({ name, ok: true, detail });
+    console.log(`PASS ${name}${detail ? ` — ${detail}` : ''}`);
+  } catch (err) {
+    results.push({ name, ok: false, detail: err.message });
+    console.log(`FAIL ${name} — ${err.message}`);
+  }
+}
+
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await context.newPage();
+const consoleErrors = [];
+page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+page.on('pageerror', (e) => consoleErrors.push(String(e)));
+
+await run('home loads', async () => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  assert.equal(await page.locator('h1, .hero-search').count() > 0, true);
+  assert.equal(await page.title(), 'ShopP2P | Global B2B Sourcing & Buyer Leads');
+  return await page.locator('.trend-item').count() + ' trending items';
+});
+
+await run('search suggestions + buyer filter', async () => {
+  const input = page.locator('.hero-search__main input');
+  await input.fill('lentils');
+  await page.waitForSelector('.search-suggest button');
+  const n = await page.locator('.search-suggest button').count();
+  assert.ok(n >= 1, 'no suggestions');
+  await page.locator('.search-suggest button').first().click();
+  await page.waitForURL(/\/buyer-leads\?q=/);
+  await page.waitForTimeout(400);
+  const rows = await page.locator('.leads-table tbody tr').count();
+  assert.ok(rows >= 1, 'no filtered rows');
+  return `${n} suggestions, ${rows} lead rows`;
+});
+
+await run('lead detail modal + email draft', async () => {
+  await page.goto(base + '/buyer-leads', { waitUntil: 'networkidle' });
+  await page.locator('.leads-table tbody tr').first().click();
+  const dialog = page.locator('[role="dialog"]').last();
+  await dialog.waitFor({ state: 'visible' });
+  const title = await dialog.locator('.modal__title').innerText();
+  assert.match(title, /Red Lentils/i);
+  await dialog.getByRole('button', { name: /ร่างอีเมลติดต่อ/ }).click();
+  await page.waitForTimeout(250);
+  const emailDialog = page.locator('[role="dialog"]').last();
+  const emailTitle = await emailDialog.locator('.modal__title').innerText();
+  assert.match(emailTitle, /ร่างอีเมล/);
+  const body = await emailDialog.locator('.email-body textarea').inputValue();
+  assert.match(body, /Red Lentils/i);
+  await emailDialog.getByRole('tab', { name: /Follow-up 1/ }).click();
+  const body2 = await emailDialog.locator('.email-body textarea').inputValue();
+  assert.match(body2, /following up/i);
+  await emailDialog.locator('.modal__head .icon-btn').click();
+  return `title: ${title.split('\n')[0]}`;
+});
+
+await run('filters, search, save to pipeline persists', async () => {
+  await page.goto(base + '/buyer-leads', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /ต้องตรวจสอบ/ }).first().click();
+  await page.waitForTimeout(200);
+  let rows = await page.locator('.leads-table tbody tr').count();
+  assert.equal(rows, 1, 'pending filter rows');
+  await page.getByRole('button', { name: /^ทั้งหมด/ }).click();
+  const search = page.locator('.toolbar__search input');
+  await search.fill('solar');
+  await page.waitForTimeout(250);
+  rows = await page.locator('.leads-table tbody tr').count();
+  assert.equal(rows, 2, 'solar search rows');
+  await search.fill('');
+  await page.locator('.leads-table tbody tr').first().locator('.row-actions .icon-btn').first().click();
+  await page.waitForTimeout(200);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('shopp2p_pipeline') || '[]'));
+  assert.ok(stored.includes('uae-pulses-1343973'), 'pipeline not stored');
+  await page.getByRole('button', { name: /เฉพาะที่บันทึก/ }).click();
+  await page.waitForTimeout(200);
+  rows = await page.locator('.leads-table tbody tr').count();
+  assert.equal(rows, 1, 'saved-only rows');
+  return `pipeline=${stored.length}`;
+});
+
+await run('risk lead shows warning', async () => {
+  await page.goto(base + '/buyer-leads?lead=togo-charcoal-freshdi', { waitUntil: 'networkidle' });
+  const dialog = page.locator('[role="dialog"]').last();
+  await dialog.waitFor({ state: 'visible' });
+  assert.match(await dialog.innerText(), /ค่าธรรมเนียมประมูล/);
+  await dialog.locator('.modal__head .icon-btn').click();
+  return 'risk warning present';
+});
+
+await run('RFQ modal submit creates draft', async () => {
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Post My RFQ' }).first().click();
+  const dialog = page.locator('[role="dialog"]').last();
+  await dialog.waitFor({ state: 'visible' });
+  await dialog.locator('input').nth(0).fill('Red lentils 1x20ft');
+  await dialog.locator('input[placeholder="e.g. 1"]').fill('1');
+  await dialog.locator('input[placeholder="Your name"]').fill('Test Buyer');
+  await dialog.locator('input[type="email"]').fill('buyer@example.com');
+  await dialog.getByRole('button', { name: /บันทึก RFQ Draft/ }).click();
+  await page.waitForTimeout(250);
+  assert.match(await dialog.innerText(), /คำขอซื้อของคุณถูกบันทึกเป็นร่างแล้ว/);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('shopp2p_rfqs') || '[]'));
+  assert.equal(stored.length, 1);
+  await dialog.locator('.modal__head .icon-btn').click();
+  return `saved RFQ ${stored[0].ref}`;
+});
+
+await run('supplier search filters briefs', async () => {
+  await page.goto(base + '/suppliers', { waitUntil: 'networkidle' });
+  assert.equal(await page.locator('.platform-card').count(), 10);
+  await page.locator('.supplier-search input').fill('solar');
+  await page.locator('.supplier-search button[type="submit"]').click();
+  await page.waitForTimeout(300);
+  const briefs = await page.locator('.brief-card').count();
+  assert.equal(briefs, 1, 'solar brief count');
+  assert.match(await page.locator('.brief-card').first().innerText(), /Solar Panels/);
+  return `${briefs} matched brief / 10 platforms`;
+});
+
+await run('trade desk calculator & outreach tabs', async () => {
+  await page.goto(base + '/trade-desk', { waitUntil: 'networkidle' });
+  const price = await page.locator('.calc-result__head h3').innerText();
+  assert.match(price, /\$1\.293/);
+  const margin = page.locator('.calc-field').filter({ hasText: 'กำไรสุทธิเป้าหมาย' }).locator('input');
+  await margin.fill('20');
+  await page.waitForTimeout(200);
+  const price2 = await page.locator('.calc-result__head h3').innerText();
+  assert.notEqual(price, price2);
+  await page.locator('.outreach-stage').filter({ hasText: 'Follow-up 1' }).click();
+  const body = await page.locator('.email-preview__body').innerText();
+  assert.match(body, /following up/i);
+  await page.locator('.doc-item').filter({ hasText: 'Proforma Invoice' }).locator('button').click();
+  assert.match(await page.locator('.doc-item.is-open').innerText(), /Proforma Invoice/);
+  return `${price.trim()} -> ${price2.trim()}`;
+});
+
+await run('no console errors across main flows', async () => {
+  assert.equal(consoleErrors.length, 0, consoleErrors.slice(0, 3).join(' | '));
+  return '0 errors';
+});
+
+// Mobile overflow checks
+for (const path of ['/', '/buyer-leads', '/suppliers', '/trade-desk']) {
+  await run(`mobile overflow ${path}`, async () => {
+    const p = await context.newPage();
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(base + path, { waitUntil: 'networkidle' });
+    await p.waitForTimeout(400);
+    const m = await p.evaluate(() => ({
+      sw: document.documentElement.scrollWidth,
+      cw: document.documentElement.clientWidth,
+      offenders: Array.from(document.querySelectorAll('body *')).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.right > window.innerWidth + 2 && r.width > 8 && getComputedStyle(el).position !== 'fixed';
+      }).slice(0, 4).map((el) => `${el.tagName}.${String(el.className).split(' ').slice(0, 2).join('.')}`),
+    }));
+    await p.close();
+    assert.ok(m.sw <= m.cw + 1, `overflow ${m.sw} > ${m.cw}: ${m.offenders.join(', ')}`);
+    return `${m.sw}/${m.cw}`;
+  });
+}
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+if (failed.length) process.exit(1);

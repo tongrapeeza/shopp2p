@@ -1,35 +1,118 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { CheckCircle2, X } from 'lucide-react';
+import { AppContext, type RfqPrefill } from './AppContext';
+import Header from './components/Header';
+import Footer from './components/Footer';
+import RfqModal from './components/RfqModal';
+import Home from './pages/Home';
+import BuyerLeads from './pages/BuyerLeads';
+import Suppliers from './pages/Suppliers';
+import TradeDesk from './pages/TradeDesk';
 
-function App() {
-  const [count, setCount] = useState(0)
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
 
-  return (
-    <div className="App">
-      <div>
-        <a href="https://vitejs.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://reactjs.org" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </div>
-  )
+  useEffect(() => {
+    if (hash) {
+      const id = decodeURIComponent(hash.slice(1));
+      const timer = window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+      return () => window.clearTimeout(timer);
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname, hash]);
+
+  return null;
 }
 
-export default App
+function FooterGate() {
+  const { pathname } = useLocation();
+  return <Footer compact={pathname !== '/'} />;
+}
+
+function Toast({ toast, onClose }: { toast: { id: number; message: string } | null; onClose: () => void }) {
+  if (!toast) return null;
+  return (
+    <div className="toast" role="status" aria-live="polite" key={toast.id}>
+      <CheckCircle2 size={19} />
+      <span>{toast.message}</span>
+      <button type="button" aria-label="Dismiss notification" onClick={onClose}>
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
+function AppShell() {
+  const [rfq, setRfq] = useState<{ open: boolean; prefill?: RfqPrefill }>({ open: false });
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
+  const [basketCount, setBasketCount] = useState(0);
+
+  useEffect(() => {
+    try {
+      const stored = Number(localStorage.getItem('shopp2p_basket') || '2');
+      setBasketCount(Number.isFinite(stored) && stored >= 0 ? stored : 2);
+    } catch {
+      setBasketCount(2);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const showToast = useCallback((message: string) => {
+    setToast({ id: Date.now(), message });
+  }, []);
+
+  const openRfq = useCallback((prefill?: RfqPrefill) => {
+    setRfq({ open: true, prefill });
+  }, []);
+
+  const addToBasket = useCallback(() => {
+    setBasketCount((prev) => {
+      const next = prev + 1;
+      try {
+        localStorage.setItem('shopp2p_basket', String(next));
+      } catch {
+        // ignore storage failure
+      }
+      return next;
+    });
+  }, []);
+
+  const ctx = useMemo(
+    () => ({ openRfq, showToast, basketCount, addToBasket }),
+    [openRfq, showToast, basketCount, addToBasket],
+  );
+
+  return (
+    <AppContext.Provider value={ctx}>
+      <ScrollManager />
+      <Header />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/buyer-leads" element={<BuyerLeads />} />
+        <Route path="/suppliers" element={<Suppliers />} />
+        <Route path="/trade-desk" element={<TradeDesk />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <FooterGate />
+      <RfqModal open={rfq.open} prefill={rfq.prefill} onClose={() => setRfq({ open: false })} />
+      <Toast toast={toast} onClose={() => setToast(null)} />
+    </AppContext.Provider>
+  );
+}
+
+export default function App() {
+  const basename = import.meta.env.BASE_URL.replace(/\/$/, '');
+  return (
+    <BrowserRouter basename={basename || undefined}>
+      <AppShell />
+    </BrowserRouter>
+  );
+}
