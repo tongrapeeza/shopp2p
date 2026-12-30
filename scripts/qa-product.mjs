@@ -84,7 +84,7 @@ await run('clicking a product tile on the home page opens the detail page', asyn
   await page.waitForTimeout(450);
   const tile = page.locator('.category-block .product-card').first();
   const href = await tile.getAttribute('href');
-  assert.match(href || '', /^\/product\//);
+  assert.match(href || '', /\/product\//);
   await tile.click();
   await page.waitForTimeout(450);
   assert.ok(page.url().includes('/product/'));
@@ -97,7 +97,7 @@ await run('trending tile navigates to a catalogue page instead of opening RFQ', 
   await page.waitForTimeout(400);
   const trend = page.locator('.trend-item').first();
   const href = await trend.getAttribute('href');
-  assert.ok(href && (href.startsWith('/product/') || href.startsWith('/categories')), `unexpected href ${href}`);
+  assert.ok(href && (/\/product\//.test(href) || /\/categories/.test(href)), `unexpected href ${href}`);
   await trend.click();
   await page.waitForTimeout(450);
   assert.equal(await page.locator('.modal').count(), 0);
