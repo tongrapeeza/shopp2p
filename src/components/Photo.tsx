@@ -1,6 +1,21 @@
 import { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
+// Reference photos that were intentionally removed because they did not match the product.
+// Returning the icon fallback directly avoids a 404 request for those cards.
+const MISSING_PHOTOS = new Set([
+  'container-house',
+  'cutting-machine',
+  'door-hardware',
+  'electric-tricycle',
+  'food-truck',
+  'hot-apparel',
+  'laser-machine',
+  'lead-fertilizer',
+  'sightseeing-bus',
+  'wire-mesh',
+]);
+
 interface PhotoProps {
   src: string;
   alt: string;
@@ -18,8 +33,9 @@ export default function Photo({ src, alt, className = '', icon: Icon, tone, load
   const [failed, setFailed] = useState(false);
   const base = import.meta.env.BASE_URL || '/';
   const resolvedSrc = src.startsWith('/assets/') ? `${base}${src.slice(1)}` : src;
+  const slug = src.match(/\/assets\/photos\/([a-z0-9-]+)\.jpg/)?.[1];
 
-  if (failed || !src) {
+  if (failed || !src || (slug && MISSING_PHOTOS.has(slug))) {
     return (
       <span
         className={`photo-fallback ${className}`}
