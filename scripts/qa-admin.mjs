@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { strFromU8, unzipSync } from 'fflate';
 
 const base = process.env.QA_BASE || 'http://127.0.0.1:5173';
 const browser = await chromium.launch({
@@ -260,9 +261,15 @@ await run('backup export, reset, and import restore admin data', async () => {
   await admin.getByRole('button', { name: /ส่งออกไฟล์สำรอง/ }).click();
   const download = await downloadPromise;
   const suggested = download.suggestedFilename();
-  const filePath = 'C:/Users/Nokza/AppData/Local/Temp/opencode/shopp2p-admin-backup-test.json';
+  assert.match(suggested, /^shopp2p-backup-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.zip$/, 'ZIP file name must contain year-month-day_time');
+  const filePath = 'C:/Users/Nokza/AppData/Local/Temp/opencode/shopp2p-admin-backup-test.zip';
   await download.saveAs(filePath);
-  const savedJson = JSON.parse(await fs.readFile(filePath, 'utf8'));
+  const zipBytes = new Uint8Array(await fs.readFile(filePath));
+  assert.equal(zipBytes[0], 0x50, 'file is not a PKZIP archive');
+  assert.equal(zipBytes[1], 0x4b, 'file is not a PKZIP archive');
+  const entries = unzipSync(zipBytes);
+  assert.ok(entries['shopp2p-admin-backup.json'], 'ZIP must contain shopp2p-admin-backup.json');
+  const savedJson = JSON.parse(strFromU8(entries['shopp2p-admin-backup.json']));
   assert.equal(savedJson.categories.length, 12);
   assert.equal(savedJson.products.length, 85);
   assert.equal(savedJson.settings.defaultLanguage, 'en');
@@ -275,9 +282,9 @@ await run('backup export, reset, and import restore admin data', async () => {
   assert.equal(data.leadMeta['uae-pulses-1343973'].hidden, false);
   assert.equal(data.leadMeta['uae-pulses-1343973'].status, 'new');
 
-  // Import the backup through the real file input.
-  const buffer = Buffer.from(JSON.stringify(savedJson), 'utf8');
-  await admin.locator('input[type=file]').setInputFiles({ name: 'shopp2p-backup.json', mimeType: 'application/json', buffer });
+  // Import the ZIP backup that was just downloaded through the real file input.
+  const buffer = Buffer.from(zipBytes);
+  await admin.locator('input[type=file]').setInputFiles({ name: suggested, mimeType: 'application/zip', buffer });
   await admin.waitForTimeout(650);
   data = await adminData();
   assert.equal(data.settings.defaultLanguage, 'en');
@@ -285,7 +292,19 @@ await run('backup export, reset, and import restore admin data', async () => {
   assert.equal(data.settings.homeFeaturedLimit, 4);
   assert.equal(data.leadMeta['uae-pulses-1343973'].hidden, true);
   assert.equal(data.leadMeta['uae-pulses-1343973'].status, 'contacted');
-  return `downloaded ${suggested}; reset defaults; import restored settings + pipeline`;
+
+  // Legacy plain-JSON backups must still import.
+  await admin.getByRole('button', { name: /รีเซ็ตกลับค่าเริ่มต้น/ }).click();
+  await admin.waitForTimeout(400);
+  assert.equal((await adminData()).settings.homeFeaturedLimit, 3);
+  await admin.locator('input[type=file]').setInputFiles({
+    name: 'legacy-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(savedJson), 'utf8'),
+  });
+  await admin.waitForTimeout(600);
+  assert.equal((await adminData()).settings.homeFeaturedLimit, 4);
+  return `${suggested} (ZIP + JSON inside, PK header ok); reset defaults; ZIP import + legacy JSON import restored settings + pipeline`;
 });
 
 await run('no uncaught JavaScript errors during the admin flow', async () => {

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { useAdminData } from './AdminDataContext';
+import { backupFileName, createBackupZip, parseBackupFile } from '../lib/backup';
 
 export default function DataPanel() {
   const { data, resetData, importData } = useAdminData();
@@ -19,26 +20,27 @@ export default function DataPanel() {
   const json = JSON.stringify(data, null, 2);
   const sizeKb = (new Blob([json]).size / 1024).toFixed(1);
 
-  const exportJson = () => {
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const exportBackup = () => {
+    const zip = createBackupZip(json);
+    const blob = new Blob([zip.buffer as ArrayBuffer], { type: 'application/zip' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const date = new Date().toISOString().slice(0, 10);
+    const fileName = backupFileName();
     a.href = url;
-    a.download = `shopp2p-admin-backup-${date}.json`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('ส่งออกไฟล์สำรองข้อมูลแล้ว');
+    showToast(`ส่งออกไฟล์สำรอง ${fileName} แล้ว`);
   };
 
   const onImportFile = async (file: File | undefined) => {
     if (!file) return;
     setImporting(true);
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const parsed = parseBackupFile(file.name, bytes);
       if (!window.confirm('นำเข้าข้อมูลจะเขียนทับหมวดหมู่ สินค้า และการตั้งค่าปัจจุบัน ต้องการดำเนินการต่อหรือไม่?')) {
         setImporting(false);
         return;
@@ -47,7 +49,7 @@ export default function DataPanel() {
       if (result.ok) showToast('นำเข้าข้อมูลสำเร็จ — หน้าเว็บอัปเดตแล้ว');
       else showToast(result.error || 'นำเข้าไม่สำเร็จ');
     } catch {
-      showToast('อ่านไฟล์ไม่สำเร็จ: ไฟล์ต้องเป็น JSON ที่ถูกต้อง');
+      showToast('อ่านไฟล์ไม่สำเร็จ: ไฟล์ต้องเป็น ZIP หรือ JSON สำรองข้อมูลที่ถูกต้อง');
     } finally {
       setImporting(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -78,22 +80,22 @@ export default function DataPanel() {
           <div><span>อัปเดตล่าสุด</span><strong>{new Date(data.updatedAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</strong></div>
         </div>
         <div className="admin-data-actions">
-          <button type="button" className="btn btn--primary" onClick={exportJson}>
-            <Download size={17} /> ส่งออกไฟล์สำรอง (JSON)
+          <button type="button" className="btn btn--primary" onClick={exportBackup}>
+            <Download size={17} /> ส่งออกไฟล์สำรอง (ZIP)
           </button>
           <button type="button" className="btn btn--ghost" onClick={() => fileRef.current?.click()} disabled={importing}>
-            <Upload size={17} /> {importing ? 'กำลังนำเข้า…' : 'นำเข้าข้อมูลจากไฟล์ JSON'}
+            <Upload size={17} /> {importing ? 'กำลังนำเข้า…' : 'นำเข้าข้อมูลจากไฟล์ ZIP หรือ JSON'}
           </button>
           <input
             ref={fileRef}
             type="file"
-            accept="application/json,.json"
+            accept=".zip,.json,application/zip,application/json"
             hidden
             onChange={(e) => onImportFile(e.target.files?.[0])}
           />
         </div>
         <p className="admin-help">
-          การส่งออกจะได้ทั้งหมวดหมู่ หมวดย่อย สินค้า การตั้งค่า สถานะ Pipeline และบันทึกกิจกรรม — เก็บไฟล์สำรองไว้ก่อนรีเซ็ตหรือย้ายเครื่อง
+          ไฟล์สำรองเป็น ZIP ชื่อ <code>shopp2p-backup-ปี-เดือน-วัน_ชั่วโมง-นาที-วินาที.zip</code> (เวลาของเครื่อง) ภายในเก็บ JSON ของหมวดหมู่ หมวดย่อย สินค้า การตั้งค่า สถานะ Pipeline และบันทึกกิจกรรม — นำเข้าได้ทั้งไฟล์ ZIP ที่ส่งออกจากระบบ และไฟล์ JSON แบบเก่า
         </p>
       </section>
 
@@ -128,7 +130,7 @@ export default function DataPanel() {
           </p>
           <p>
             <strong>ถ้าต้องการให้ผู้เยี่ยมชมทุกคนเห็นข้อมูลเดียวกัน:</strong> ต้องเชื่อมต่อ backend/ฐานข้อมูลจริง (เช่น Supabase, Firebase, PostgreSQL API)
-            หรือส่งออก JSON แล้วนำไปโฮสต์เป็นไฟล์ข้อมูลกลาง — โครงสร้างข้อมูลในไฟล์สำรองถูกออกแบบให้ต่อ API ได้ง่าย
+            หรือส่งออกไฟล์สำรอง (ZIP) แล้วนำไปโฮสต์เป็นไฟล์ข้อมูลกลาง — โครงสร้างข้อมูลในไฟล์สำรองถูกออกแบบให้ต่อ API ได้ง่าย
           </p>
           <p>
             <strong>ความปลอดภัย:</strong> รหัสผ่านในเดโมนี้ตรวจฝั่ง client และเก็บใน localStorage ไม่เหมาะกับการใช้งานจริงที่มีข้อมูลอ่อนไหว
