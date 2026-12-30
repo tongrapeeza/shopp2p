@@ -108,7 +108,8 @@ await run('trending tile navigates to a catalogue page instead of opening RFQ', 
 await run('admin can add product details and the public page displays them', async () => {
   await page.goto(base + '/admin', { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
-  await page.locator('.admin-login__input input').fill('admin123');
+  await page.locator('.admin-login__input input[name="username"]').fill('admin');
+  await page.locator('.admin-login__input input[name="password"]').fill('admin123');
   await page.locator('.admin-login button[type=submit]').click();
   await page.waitForTimeout(450);
   await page.locator('.admin-nav-item').nth(2).click();
@@ -186,10 +187,11 @@ await run('admin deletes the test product and the detail URL falls back to not-f
   await page.goto(base + '/admin', { waitUntil: 'networkidle' });
   await page.waitForTimeout(350);
   // Session may still be active; log in only if the login screen is shown.
-  if (await page.locator('.admin-login__input input').count()) {
-    await page.locator('.admin-login__input input').fill('admin123');
+  if (await page.locator('.admin-login__input input[name="username"]').count()) {
+    await page.locator('.admin-login__input input[name="username"]').fill('admin');
+    await page.locator('.admin-login__input input[name="password"]').fill('admin123');
     await page.locator('.admin-login button[type=submit]').click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(450);
   }
   await page.locator('.admin-nav-item').nth(2).click();
   await page.waitForTimeout(350);

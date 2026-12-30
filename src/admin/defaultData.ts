@@ -1,5 +1,10 @@
 import { leads } from '../data/leads';
-import type { AdminData, Category, LeadMeta, Product, SiteSettings, Subcategory } from './types';
+import { hashPassword } from '../lib/hash';
+import type { AdminData, Category, LeadMeta, Member, Product, SiteSettings, Subcategory } from './types';
+
+export const DEFAULT_OWNER_USERNAME = 'admin';
+export const DEFAULT_OWNER_PASSWORD = 'admin123';
+const DEFAULT_OWNER_SALT = 'shopp2p-default-owner-v1';
 
 const s = (id: string, nameTh: string, nameEn: string, icon: string): Subcategory => ({ id, nameTh, nameEn, icon });
 
@@ -405,11 +410,28 @@ export function buildDefaultLeadMeta(): Record<string, LeadMeta> {
   return Object.fromEntries(leads.map((l) => [l.id, { status: 'new', notes: '', hidden: false }]));
 }
 
+/** First owner account created on a fresh browser or when migrating old data. */
+export function buildDefaultMember(overrides?: Partial<Member> & { password?: string }): Member {
+  const { password, ...rest } = overrides || {};
+  return {
+    id: 'member-owner',
+    name: 'ผู้ดูแลหลัก',
+    username: DEFAULT_OWNER_USERNAME,
+    email: '',
+    role: 'owner',
+    active: true,
+    salt: DEFAULT_OWNER_SALT,
+    passwordHash: hashPassword(DEFAULT_OWNER_SALT, password ?? DEFAULT_OWNER_PASSWORD),
+    createdAt: new Date().toISOString(),
+    ...rest,
+  };
+}
+
 export function buildDefaultAdminData(): AdminData {
   return {
-    version: 1,
+    version: 2,
     updatedAt: new Date().toISOString(),
-    adminPasscode: 'admin123',
+    members: [buildDefaultMember()],
     categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)) as Category[],
     products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)) as Product[],
     settings: { ...DEFAULT_SETTINGS },

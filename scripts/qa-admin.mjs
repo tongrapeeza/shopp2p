@@ -39,28 +39,45 @@ const goAdminTab = async (index) => {
   await admin.locator('.admin-nav-item').nth(index).click();
   await admin.waitForTimeout(350);
 };
+const logoutAdmin = async () => {
+  await admin.locator('.admin-side-btn--logout').click();
+  await admin.waitForTimeout(350);
+};
+const loginWith = async (username, password) => {
+  await admin.locator('.admin-login__input input[name="username"]').fill(username);
+  await admin.locator('.admin-login__input input[name="password"]').fill(password);
+  await admin.locator('.admin-login button[type=submit]').click();
+  await admin.waitForTimeout(500);
+};
 const adminData = async () => admin.evaluate(() => JSON.parse(localStorage.getItem('shopp2p_admin_data_v1') || 'null'));
 
 let newCategoryId = '';
 let backup = null;
 
-await run('admin login rejects wrong password and accepts the default passcode', async () => {
+await run('admin login rejects wrong credentials and accepts the seeded owner account', async () => {
   await admin.goto(base + '/admin', { waitUntil: 'networkidle' });
   await admin.waitForTimeout(300);
   assert.equal(await admin.locator('.admin-login__card h1').count(), 1);
-  await admin.locator('.admin-login__input input').fill('wrong-pass');
+  assert.equal(await admin.locator('.admin-login__input input').count(), 2);
+  await admin.locator('.admin-login__input input[name="username"]').fill('admin');
+  await admin.locator('.admin-login__input input[name="password"]').fill('wrong-pass');
   await admin.locator('.admin-login button[type=submit]').click();
-  await admin.waitForTimeout(200);
-  assert.match(await admin.locator('.admin-login__error').innerText(), /ไม่ถูกต้อง/);
-  await admin.locator('.admin-login__input input').fill('admin123');
+  await admin.waitForTimeout(250);
+  assert.match(await admin.locator('.admin-login__error').innerText(), /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
+  await admin.locator('.admin-login__input input[name="username"]').fill('admin');
+  await admin.locator('.admin-login__input input[name="password"]').fill('admin123');
   await admin.locator('.admin-login button[type=submit]').click();
   await admin.waitForTimeout(500);
   assert.equal(await admin.locator('.admin-topbar h1').innerText(), 'แดชบอร์ด');
   const stats = await admin.locator('.admin-stat strong').allInnerTexts();
   assert.deepEqual(stats, ['12', '85', '13', '19px']);
+  assert.match(await admin.locator('.admin-member-chip').innerText(), /ผู้ดูแลหลัก/);
+  assert.match(await admin.locator('.admin-member-chip').innerText(), /เจ้าของ/);
+  // 7 tabs for the owner: dashboard, categories, products, leads, settings, members, data.
+  assert.equal(await admin.locator('.admin-nav-item').count(), 7);
   // Public header/footer must not be rendered inside the admin shell.
   assert.equal(await admin.locator('.site-header').count(), 0);
-  return 'dashboard 12 categories / 85 products / 13 leads';
+  return 'owner login → dashboard 12 categories / 85 products / 13 leads · 7 tabs';
 });
 
 await run('add a new category with two subcategories in the admin', async () => {
@@ -254,9 +271,165 @@ await run('lead pipeline: status, hide from public, notes', async () => {
   return 'UAE lead hidden on Buyer Leads + home; status & note saved';
 });
 
+await run('members: owner can add editor, admin and viewer accounts with hashed passwords', async () => {
+  await goAdminTab(5);
+  assert.equal(await admin.locator('.admin-table--members tbody tr').count(), 1);
+
+  const addMember = async ({ name, username, email, role, password }) => {
+    await admin.locator('.admin-card__head--padded').getByRole('button', { name: /เพิ่มสมาชิก/ }).click();
+    await admin.waitForTimeout(250);
+    const modal = admin.locator('.modal').last();
+    const field = (t) => modal.locator('.admin-field').filter({ hasText: t }).first();
+    await field('ชื่อที่แสดง').locator('input').fill(name);
+    await field('ชื่อผู้ใช้ (สำหรับล็อกอิน)').locator('input').fill(username);
+    await field('อีเมล').locator('input').fill(email);
+    await field('บทบาท').locator('select').selectOption(role);
+    await field('รหัสผ่านเริ่มต้น').locator('input').fill(password);
+    await modal.getByRole('button', { name: /เพิ่มสมาชิก/ }).click();
+    await admin.waitForTimeout(400);
+    assert.equal(await admin.locator('.modal').count(), 0, `modal stayed open for ${username}`);
+  };
+
+  await addMember({ name: 'สมชาย ฝ่ายจัดหา', username: 'Somchai', email: 'somchai@example.com', role: 'editor', password: 'editor123' });
+  await addMember({ name: 'ผู้ช่วยผู้ดูแล', username: 'manager', email: 'manager@example.com', role: 'admin', password: 'manager123' });
+  await addMember({ name: 'ผู้ชมทดสอบ', username: 'viewer1', email: '', role: 'viewer', password: 'viewer123' });
+
+  const data = await adminData();
+  assert.equal(data.members.length, 4);
+  const ed = data.members.find((m) => m.username === 'somchai');
+  assert.ok(ed, 'editor username must be lower-cased and saved');
+  assert.equal(ed.name, 'สมชาย ฝ่ายจัดหา');
+  assert.equal(ed.role, 'editor');
+  assert.equal(ed.active, true);
+  assert.equal(ed.email, 'somchai@example.com');
+  assert.ok(/^[0-9a-f]{64}$/.test(ed.passwordHash), 'password must be a 64-char sha256 hex');
+  assert.ok(ed.salt.length >= 16, 'per-member salt must exist');
+  const raw = JSON.stringify(data.members);
+  for (const pw of ['admin123', 'editor123', 'manager123', 'viewer123']) {
+    assert.ok(!raw.includes(pw), `plaintext password ${pw} must never be stored`);
+  }
+  assert.equal(data.members.find((m) => m.username === 'manager').role, 'admin');
+  assert.equal(data.members.find((m) => m.username === 'viewer1').role, 'viewer');
+  assert.equal(await admin.locator('.admin-table--members tbody tr').count(), 4);
+
+  // Duplicate usernames must be rejected with a toast.
+  await admin.locator('.admin-card__head--padded').getByRole('button', { name: /เพิ่มสมาชิก/ }).click();
+  await admin.waitForTimeout(200);
+  const dupModal = admin.locator('.modal').last();
+  const dupField = (t) => dupModal.locator('.admin-field').filter({ hasText: t }).first();
+  await dupField('ชื่อที่แสดง').locator('input').fill('ซ้ำ');
+  await dupField('ชื่อผู้ใช้ (สำหรับล็อกอิน)').locator('input').fill('somchai');
+  await dupField('รหัสผ่านเริ่มต้น').locator('input').fill('abcdef');
+  await dupModal.getByRole('button', { name: /เพิ่มสมาชิก/ }).click();
+  await admin.waitForTimeout(350);
+  assert.equal(await admin.locator('.modal').count(), 1, 'duplicate username must keep the modal open');
+  assert.match(await admin.locator('.toast').innerText(), /ถูกใช้งานแล้ว/);
+  await dupModal.locator('button[aria-label="Close dialog"]').click();
+  await admin.waitForTimeout(200);
+  assert.equal((await adminData()).members.length, 4);
+  return '4 accounts (owner/editor/admin/viewer); usernames lower-cased; sha256+salt; no plaintext in localStorage; duplicate rejected';
+});
+
+await run('members: role-based navigation, admin cannot edit owner, suspended account is blocked', async () => {
+  await logoutAdmin();
+  await loginWith('somchai', 'editor123');
+  assert.equal(await admin.locator('.admin-nav-item').count(), 4);
+  const editorNav = (await admin.locator('.admin-nav-item').allInnerTexts()).join(' | ');
+  assert.ok(editorNav.includes('สินค้าในแคตตาล็อก'));
+  assert.ok(!/สมาชิกและสิทธิ์|ตั้งค่าเว็บไซต์|สำรอง/.test(editorNav), 'editor must not see restricted tabs');
+  assert.match(await admin.locator('.admin-member-chip').innerText(), /ผู้แก้ไขเนื้อหา/);
+  // Trying to open a restricted dashboard shortcut must be blocked with a toast and keep the dashboard.
+  await admin.locator('.admin-stat--violet').click();
+  await admin.waitForTimeout(300);
+  assert.equal(await admin.locator('.admin-topbar h1').innerText(), 'แดชบอร์ด');
+  assert.match(await admin.locator('.toast').innerText(), /ไม่มีสิทธิ์/);
+
+  await logoutAdmin();
+  await loginWith('manager', 'manager123');
+  assert.equal(await admin.locator('.admin-nav-item').count(), 7);
+  assert.match(await admin.locator('.admin-member-chip').innerText(), /ผู้ดูแล \(Admin\)/);
+  await goAdminTab(5);
+  const ownerRow = admin.locator('.admin-table--members tbody tr').filter({ hasText: '@admin' }).first();
+  assert.equal(await ownerRow.locator('.admin-text-btn').nth(0).isDisabled(), true, 'admin must not edit the owner account');
+  assert.equal(await ownerRow.locator('.admin-text-btn').nth(1).isDisabled(), true, 'admin must not delete the owner account');
+  const selfRow = admin.locator('.admin-table--members tbody tr').filter({ hasText: '@manager' }).first();
+  assert.equal(await selfRow.locator('.admin-text-btn').nth(1).isDisabled(), true, 'admin cannot delete own account');
+
+  await logoutAdmin();
+  await loginWith('viewer1', 'viewer123');
+  assert.equal(await admin.locator('.admin-nav-item').count(), 1);
+  assert.equal(await admin.locator('.admin-topbar h1').innerText(), 'แดชบอร์ด');
+  assert.match(await admin.locator('.admin-member-chip').innerText(), /ผู้ชม/);
+
+  // Owner suspends the viewer account, then the viewer can no longer sign in.
+  await logoutAdmin();
+  await loginWith('admin', 'admin123');
+  await goAdminTab(5);
+  const viewerRow = admin.locator('.admin-table--members tbody tr').filter({ hasText: '@viewer1' }).first();
+  await viewerRow.getByRole('button', { name: /แก้ไข/ }).click();
+  await admin.waitForTimeout(250);
+  const modal = admin.locator('.modal').last();
+  await modal.locator('.admin-switch input').uncheck();
+  await modal.getByRole('button', { name: /บันทึกสมาชิก/ }).click();
+  await admin.waitForTimeout(400);
+  assert.equal((await adminData()).members.find((m) => m.username === 'viewer1').active, false);
+  await logoutAdmin();
+  await admin.locator('.admin-login__input input[name="username"]').fill('viewer1');
+  await admin.locator('.admin-login__input input[name="password"]').fill('viewer123');
+  await admin.locator('.admin-login button[type=submit]').click();
+  await admin.waitForTimeout(300);
+  assert.match(await admin.locator('.admin-login__error').innerText(), /ถูกระงับการใช้งาน/);
+  await loginWith('admin', 'admin123');
+  assert.equal(await admin.locator('.admin-topbar h1').innerText(), 'แดชบอร์ด');
+  return 'editor 4 tabs · admin 7 tabs (owner row locked) · viewer 1 tab · suspended viewer blocked';
+});
+
+await run('members: owner is self-protected, member can be deleted, own password change works', async () => {
+  await goAdminTab(5);
+  const ownerRow = admin.locator('.admin-table--members tbody tr').filter({ hasText: '@admin' }).first();
+  assert.equal(await ownerRow.locator('.admin-text-btn').nth(1).isDisabled(), true, 'owner cannot delete self');
+  await ownerRow.getByRole('button', { name: /แก้ไข/ }).click();
+  await admin.waitForTimeout(250);
+  const modal = admin.locator('.modal').last();
+  assert.equal(await modal.locator('.admin-field').filter({ hasText: 'บทบาท' }).locator('select').isDisabled(), true, 'self role is locked');
+  assert.equal(await modal.locator('.admin-switch input').isDisabled(), true, 'self active flag is locked');
+  await modal.locator('button[aria-label="Close dialog"]').click();
+  await admin.waitForTimeout(200);
+
+  // Delete the editor account (dialog auto-accepted).
+  const editorRow = admin.locator('.admin-table--members tbody tr').filter({ hasText: '@somchai' }).first();
+  await editorRow.getByRole('button', { name: /ลบ/ }).click();
+  await admin.waitForTimeout(450);
+  let data = await adminData();
+  assert.equal(data.members.length, 3);
+  assert.ok(!data.members.some((m) => m.username === 'somchai'));
+  assert.equal(await admin.locator('.admin-table--members tbody tr').count(), 3);
+
+  // Change own password from the members panel.
+  const card = admin.locator('.admin-card').filter({ hasText: 'เปลี่ยนรหัสผ่านของฉัน' });
+  const passInputs = card.locator('input[type="password"]');
+  await passInputs.nth(0).fill('admin123');
+  await passInputs.nth(1).fill('admin4567');
+  await passInputs.nth(2).fill('admin4567');
+  await card.getByRole('button', { name: /เปลี่ยนรหัสผ่าน/ }).click();
+  await admin.waitForTimeout(450);
+  data = await adminData();
+  const owner = data.members.find((m) => m.username === 'admin');
+  assert.notEqual(owner.passwordHash, '');
+  assert.ok(!JSON.stringify(owner).includes('admin4567'));
+  assert.equal(await admin.locator('.toast').innerText().then((t) => /เปลี่ยนรหัสผ่าน/.test(t)), true);
+
+  await logoutAdmin();
+  await loginWith('admin', 'admin123');
+  assert.match(await admin.locator('.admin-login__error').innerText(), /ไม่ถูกต้อง/);
+  await loginWith('admin', 'admin4567');
+  assert.equal(await admin.locator('.admin-topbar h1').innerText(), 'แดชบอร์ด');
+  return 'self-delete/role-change locked; editor removed (3 members left); old password rejected, new password accepted';
+});
+
 await run('backup export, reset, and import restore admin data', async () => {
   backup = await adminData();
-  await goAdminTab(5);
+  await goAdminTab(6);
   const downloadPromise = admin.waitForEvent('download');
   await admin.getByRole('button', { name: /ส่งออกไฟล์สำรอง/ }).click();
   const download = await downloadPromise;
@@ -273,6 +446,9 @@ await run('backup export, reset, and import restore admin data', async () => {
   assert.equal(savedJson.categories.length, 12);
   assert.equal(savedJson.products.length, 85);
   assert.equal(savedJson.settings.defaultLanguage, 'en');
+  assert.equal(savedJson.members.length, 3, 'backup ZIP must include the member accounts');
+  assert.ok(savedJson.members.every((m) => m.username && m.passwordHash && m.salt), 'member hashes + salts must be exported');
+  assert.ok(!JSON.stringify(savedJson).includes('admin4567'), 'plaintext password must not appear in the backup');
 
   await admin.getByRole('button', { name: /รีเซ็ตกลับค่าเริ่มต้น/ }).click();
   await admin.waitForTimeout(450);
@@ -281,6 +457,8 @@ await run('backup export, reset, and import restore admin data', async () => {
   assert.equal(data.settings.homeFeaturedLimit, 3);
   assert.equal(data.leadMeta['uae-pulses-1343973'].hidden, false);
   assert.equal(data.leadMeta['uae-pulses-1343973'].status, 'new');
+  assert.equal(data.members.length, 3, 'reset must keep member accounts');
+  assert.ok(data.members.some((m) => m.id === 'member-owner' && m.role === 'owner' && m.active));
 
   // Import the ZIP backup that was just downloaded through the real file input.
   const buffer = Buffer.from(zipBytes);
@@ -292,6 +470,9 @@ await run('backup export, reset, and import restore admin data', async () => {
   assert.equal(data.settings.homeFeaturedLimit, 4);
   assert.equal(data.leadMeta['uae-pulses-1343973'].hidden, true);
   assert.equal(data.leadMeta['uae-pulses-1343973'].status, 'contacted');
+  assert.equal(data.members.length, 3, 'ZIP import must restore the member accounts');
+  assert.ok(data.members.some((m) => m.username === 'manager' && m.role === 'admin'));
+  assert.ok(data.members.some((m) => m.username === 'viewer1' && m.active === false));
 
   // Legacy plain-JSON backups must still import.
   await admin.getByRole('button', { name: /รีเซ็ตกลับค่าเริ่มต้น/ }).click();
@@ -304,7 +485,42 @@ await run('backup export, reset, and import restore admin data', async () => {
   });
   await admin.waitForTimeout(600);
   assert.equal((await adminData()).settings.homeFeaturedLimit, 4);
-  return `${suggested} (ZIP + JSON inside, PK header ok); reset defaults; ZIP import + legacy JSON import restored settings + pipeline`;
+  return `${suggested} (ZIP + JSON inside, PK header ok, 3 member accounts); reset defaults kept members; ZIP import + legacy JSON import restored settings + pipeline`;
+});
+
+await run('legacy single-passcode data and sessions migrate to the owner member account', async () => {
+  const lctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'th-TH' });
+  const lp = await lctx.newPage();
+  await lp.goto(base + '/admin', { waitUntil: 'networkidle' });
+  await lp.waitForTimeout(400);
+  await lp.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('shopp2p_admin_data_v1') || '{}');
+    raw.adminPasscode = 'legacy-pass-9';
+    raw.version = 1;
+    delete raw.members;
+    localStorage.setItem('shopp2p_admin_data_v1', JSON.stringify(raw));
+    sessionStorage.setItem('shopp2p_admin_auth', '1'); // old session flag
+  });
+  await lp.reload({ waitUntil: 'networkidle' });
+  await lp.waitForTimeout(500);
+  // Legacy session "1" should map to the owner account without showing the login form.
+  assert.equal(await lp.locator('.admin-topbar h1').innerText(), 'แดชบอร์ด');
+  assert.match(await lp.locator('.admin-member-chip').innerText(), /ผู้ดูแลหลัก/);
+  await lp.locator('.admin-side-btn--logout').click();
+  await lp.waitForTimeout(300);
+  await lp.locator('.admin-login__input input[name="username"]').fill('admin');
+  await lp.locator('.admin-login__input input[name="password"]').fill('legacy-pass-9');
+  await lp.locator('.admin-login button[type=submit]').click();
+  await lp.waitForTimeout(500);
+  assert.equal(await lp.locator('.admin-topbar h1').innerText(), 'แดชบอร์ด');
+  const migrated = await lp.evaluate(() => JSON.parse(localStorage.getItem('shopp2p_admin_data_v1') || 'null'));
+  assert.equal(migrated.members.length, 1);
+  assert.equal(migrated.members[0].username, 'admin');
+  assert.equal(migrated.members[0].role, 'owner');
+  assert.ok(/^[0-9a-f]{64}$/.test(migrated.members[0].passwordHash));
+  assert.ok(!JSON.stringify(migrated).includes('legacy-pass-9'), 'legacy plaintext passcode must not remain in storage');
+  await lctx.close();
+  return 'old data (no members) + old session → owner account admin / legacy passcode works, passcode now hashed';
 });
 
 await run('no uncaught JavaScript errors during the admin flow', async () => {
@@ -320,11 +536,12 @@ await run('admin is usable on a 390px mobile viewport', async () => {
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('dialog', (d) => d.accept());
   await p.goto(base + '/admin', { waitUntil: 'networkidle' });
-  await p.locator('.admin-login__input input').fill('admin123');
+  await p.locator('.admin-login__input input[name="username"]').fill('admin');
+  await p.locator('.admin-login__input input[name="password"]').fill('admin123');
   await p.locator('.admin-login button[type=submit]').click();
   await p.waitForTimeout(450);
   const info = { tabs: [] };
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     await p.locator('.admin-nav-item').nth(i).click();
     await p.waitForTimeout(350);
     info.tabs.push(

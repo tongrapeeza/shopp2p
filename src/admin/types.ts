@@ -62,17 +62,66 @@ export interface SiteSettings {
   announcementEn: string;
 }
 
-export interface ActivityEntry {
+export type MemberRole = 'owner' | 'admin' | 'editor' | 'viewer';
+
+export interface Member {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  role: MemberRole;
+  active: boolean;
+  /** Per-member random salt; the plain password is never stored. */
+  salt: string;
+  passwordHash: string;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export const MEMBER_ROLE_OPTIONS: { value: MemberRole; labelTh: string; descTh: string }[] = [
+  {
+    value: 'owner',
+    labelTh: 'เจ้าของ (Owner)',
+    descTh: 'สิทธิ์สูงสุด จัดการได้ทุกเมนู รวมถึงบัญชีเจ้าของคนอื่นและบทบาทสมาชิก',
+  },
+  {
+    value: 'admin',
+    labelTh: 'ผู้ดูแล (Admin)',
+    descTh: 'จัดการได้ทุกเมนู รวมถึงสมาชิก ยกเว้นแก้ไข/ลบ บัญชีเจ้าของ',
+  },
+  {
+    value: 'editor',
+    labelTh: 'ผู้แก้ไขเนื้อหา (Editor)',
+    descTh: 'จัดการหมวดหมู่ หมวดย่อย สินค้า และประกาศซื้อ/Pipeline ได้ ไม่เห็นเมนูตั้งค่า สมาชิก และสำรองข้อมูล',
+  },
+  {
+    value: 'viewer',
+    labelTh: 'ผู้ชม (Viewer)',
+    descTh: 'ดูแดชบอร์ดสรุปได้อย่างเดียว ไม่สามารถแก้ไขข้อมูลใด ๆ',
+  },
+];
+
+/** Tabs each role can open in the admin console. */
+export const ROLE_TABS: Record<MemberRole, string[]> = {
+  owner: ['dashboard', 'categories', 'products', 'leads', 'settings', 'members', 'data'],
+  admin: ['dashboard', 'categories', 'products', 'leads', 'settings', 'members', 'data'],
+  editor: ['dashboard', 'categories', 'products', 'leads'],
+  viewer: ['dashboard'],
+};
+
+export type ActivityEntry = {
   id: string;
   at: string;
   action: string;
   detail: string;
-}
+};
 
 export interface AdminData {
   version: number;
   updatedAt: string;
-  adminPasscode: string;
+  /** @deprecated Legacy single-passcode field kept only for importing old backups. */
+  adminPasscode?: string;
+  members: Member[];
   categories: Category[];
   products: Product[];
   settings: SiteSettings;

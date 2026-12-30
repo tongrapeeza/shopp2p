@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { KeyRound, Megaphone, Save, Settings, SlidersHorizontal, Type } from 'lucide-react';
+import { Megaphone, Save, Settings, SlidersHorizontal, Type } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { useAdminData } from './AdminDataContext';
 import type { SiteSettings } from './types';
 
 export default function SettingsPanel() {
-  const { settings, categories, updateSettings, setPasscode, data } = useAdminData();
+  const { settings, categories, updateSettings } = useAdminData();
   const { showToast } = useApp();
   const [draft, setDraft] = useState<SiteSettings>({ ...settings });
-  const [currentPass, setCurrentPass] = useState('');
-  const [newPass, setNewPass] = useState('');
-  const [confirmPass, setConfirmPass] = useState('');
 
   const patch = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -24,26 +21,6 @@ export default function SettingsPanel() {
       homeFeaturedLimit: Math.min(4, Math.max(1, Number(draft.homeFeaturedLimit) || 3)),
     });
     showToast('บันทึกการตั้งค่าเว็บไซต์แล้ว — มีผลกับหน้าเว็บทันที');
-  };
-
-  const changePasscode = () => {
-    if (currentPass !== data.adminPasscode) {
-      showToast('รหัสผ่านปัจจุบันไม่ถูกต้อง');
-      return;
-    }
-    if (newPass.length < 6) {
-      showToast('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
-      return;
-    }
-    if (newPass !== confirmPass) {
-      showToast('รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน');
-      return;
-    }
-    setPasscode(newPass);
-    setCurrentPass('');
-    setNewPass('');
-    setConfirmPass('');
-    showToast('เปลี่ยนรหัสผ่านผู้ดูแลแล้ว — ใช้รหัสใหม่ในครั้งถัดไปที่เข้าสู่ระบบ');
   };
 
   const featuredCount = categories.filter((c) => c.featuredHome).length;
@@ -144,34 +121,9 @@ export default function SettingsPanel() {
         </div>
       </section>
 
-      <section className="admin-card">
-        <div className="admin-card__head">
-          <div>
-            <h2><KeyRound size={18} /> เปลี่ยนรหัสผ่านผู้ดูแล</h2>
-            <p>รหัสเริ่มต้นคือ <code>admin123</code> — ควรเปลี่ยนก่อนใช้งานจริง</p>
-          </div>
-          <button type="button" className="btn btn--primary btn--sm" onClick={changePasscode}>
-            <Save size={15} /> เปลี่ยนรหัสผ่าน
-          </button>
-        </div>
-        <div className="admin-form-grid admin-form-grid--3">
-          <label className="admin-field">
-            <span>รหัสผ่านปัจจุบัน</span>
-            <input type="password" value={currentPass} onChange={(e) => setCurrentPass(e.target.value)} autoComplete="current-password" />
-          </label>
-          <label className="admin-field">
-            <span>รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</span>
-            <input type="password" value={newPass} onChange={(e) => setNewPass(e.target.value)} autoComplete="new-password" />
-          </label>
-          <label className="admin-field">
-            <span>ยืนยันรหัสผ่านใหม่</span>
-            <input type="password" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} autoComplete="new-password" />
-          </label>
-        </div>
-        <p className="admin-help">
-          ระบบหลังบ้านนี้เป็นเดโมที่เก็บข้อมูลและรหัสผ่านไว้ใน localStorage ของเบราว์เซอร์ — หากใช้งานจริงควรเชื่อมต่อฐานข้อมูลและระบบยืนยันตัวตนบนเซิร์ฟเวอร์
-        </p>
-      </section>
+      <p className="admin-help admin-settings__note">
+        ต้องการเปลี่ยนรหัสผ่าน เปิด/ระงับบัญชี หรือเพิ่มสมาชิกใหม่? ไปที่เมนู <strong>“สมาชิกและสิทธิ์”</strong> — รหัสผ่านของแต่ละบัญชีถูกเก็บเป็นแฮชพร้อม salt และไม่แสดงเป็นข้อความธรรมดา
+      </p>
     </div>
   );
 }
