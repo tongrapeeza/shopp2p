@@ -179,6 +179,9 @@ await run('i18n flag switch changes language and persists in localStorage', asyn
   const p = await ctx.newPage();
   await p.goto(base + '/', { waitUntil: 'networkidle' });
   assert.equal(await p.locator('html').getAttribute('lang'), 'th');
+  // Default typography is intentionally larger (19px root).
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).fontSize), '19px');
+  assert.equal(await p.evaluate(() => localStorage.getItem('shopp2p_fontsize')), null);
   // Switch to English using the UK flag button in the top-right header.
   await p.locator('.header-actions .lang-switch button').nth(1).click();
   await p.waitForTimeout(250);
@@ -208,6 +211,61 @@ await run('i18n flag switch changes language and persists in localStorage', asyn
   assert.match(await p.locator('.leads-table tbody tr').first().innerText(), /Protected by platform/);
   await ctx.close();
   return 'TH ⇄ EN + reload persistence + localized lead data';
+});
+
+await run('font size control A− / A / A+ scales all text and persists', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'th-TH' });
+  const p = await ctx.newPage();
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  const rootSize = () => p.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+  const stored = () => p.evaluate(() => localStorage.getItem('shopp2p_fontsize'));
+  assert.equal(await rootSize(), '19px');
+  assert.equal(await p.locator('.header-actions .font-switch__btn').count(), 3);
+
+  await p.locator('.header-actions .font-switch__btn--lg').click();
+  await p.waitForTimeout(200);
+  assert.equal(await rootSize(), '21px');
+  assert.equal(await stored(), 'lg');
+  // Brand text also scales because it is rem-based (1.5rem × 21px).
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.logo__name')).fontSize), '31.5px');
+
+  await p.locator('.header-actions .font-switch__btn--sm').click();
+  await p.waitForTimeout(200);
+  assert.equal(await rootSize(), '17px');
+  assert.equal(await stored(), 'sm');
+
+  // Saved choice survives a reload (overrides the default md).
+  await p.reload({ waitUntil: 'networkidle' });
+  assert.equal(await rootSize(), '17px');
+  assert.equal(await p.locator('.header-actions .font-switch__btn--sm').getAttribute('aria-pressed'), 'true');
+
+  await p.locator('.header-actions .font-switch__btn--md').click();
+  await p.waitForTimeout(200);
+  assert.equal(await rootSize(), '19px');
+  await ctx.close();
+
+  // Mobile: flag + text-size controls must sit in the top-right and fit at A+.
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'th-TH' });
+  const mp = await mctx.newPage();
+  await mp.goto(base + '/', { waitUntil: 'networkidle' });
+  await mp.locator('.header-mobile-tools .font-switch__btn--lg').click();
+  await mp.waitForTimeout(250);
+  const mobile = await mp.evaluate(() => {
+    const tools = document.querySelector('.header-mobile-tools').getBoundingClientRect();
+    const btn = document.querySelector('.header-mobile-tools .font-switch__btn--lg').getBoundingClientRect();
+    return {
+      fontSize: getComputedStyle(document.documentElement).fontSize,
+      toolsRight: tools.right,
+      btnRight: btn.right,
+      innerWidth: window.innerWidth,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  await mctx.close();
+  assert.equal(mobile.fontSize, '21px');
+  assert.ok(mobile.toolsRight <= mobile.innerWidth + 0.5 && mobile.btnRight <= mobile.innerWidth + 0.5, 'mobile controls overflow');
+  assert.ok(mobile.overflow <= 1, `mobile page overflow ${mobile.overflow}px`);
+  return '19px default → 21px A+ → 17px A− → reload persistence';
 });
 
 // Mobile overflow checks

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import Logo from './Logo';
 import LanguageSwitch from './LanguageSwitch';
+import FontSizeSwitch from './FontSizeSwitch';
 import { useApp } from '../AppContext';
 import { useI18n } from '../i18n';
 
@@ -103,11 +104,17 @@ export default function Header() {
             >
               {tx('Sign In', 'เข้าสู่ระบบ')}
             </button>
-            <LanguageSwitch />
+            <div className="pref-controls">
+              <LanguageSwitch />
+              <FontSizeSwitch />
+            </div>
           </div>
 
           <div className="header-mobile-tools">
-            <LanguageSwitch compact />
+            <div className="pref-controls pref-controls--compact">
+              <LanguageSwitch compact />
+              <FontSizeSwitch compact />
+            </div>
             <button
               type="button"
               className="mobile-menu-btn"
@@ -164,9 +171,15 @@ export default function Header() {
               </button>
             </div>
 
-            <div className="mobile-drawer__lang">
-              <span>{tx('Language', 'ภาษา')}</span>
-              <LanguageSwitch />
+            <div className="mobile-drawer__prefs">
+              <div className="mobile-drawer__pref">
+                <span>{tx('Language', 'ภาษา')}</span>
+                <LanguageSwitch />
+              </div>
+              <div className="mobile-drawer__pref">
+                <span>{tx('Text size', 'ขนาดตัวอักษร')}</span>
+                <FontSizeSwitch />
+              </div>
             </div>
 
             <button type="button" className="btn btn--primary btn--block" onClick={() => { setDrawerOpen(false); openRfq(); }}>

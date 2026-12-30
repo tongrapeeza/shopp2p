@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { CheckCircle2, X } from 'lucide-react';
 import { AppContext, type RfqPrefill } from './AppContext';
 import { I18nProvider } from './i18n';
+import { FontSizeProvider } from './fontSize';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import RfqModal from './components/RfqModal';
@@ -114,7 +115,9 @@ export default function App() {
   return (
     <BrowserRouter basename={basename || undefined}>
       <I18nProvider>
-        <AppShell />
+        <FontSizeProvider>
+          <AppShell />
+        </FontSizeProvider>
       </I18nProvider>
     </BrowserRouter>
   );

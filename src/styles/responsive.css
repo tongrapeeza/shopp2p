@@ -27,7 +27,7 @@
   }
 
   .promo h2 {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
 
   .promo--prime {
@@ -35,7 +35,7 @@
   }
 
   .promo--prime h2 {
-    font-size: 23px;
+    font-size: 1.4375rem;
   }
 
   .live-strip__items .live-chip:nth-child(3) {
@@ -66,6 +66,40 @@
 
   .footer-grid {
     gap: 24px;
+  }
+}
+
+@media (max-width: 1020px) {
+  /* Larger fonts need more room: switch the header to compact controls slightly earlier. */
+  .header-sub {
+    display: none;
+  }
+
+  .header-actions {
+    display: none;
+  }
+
+  .mobile-menu-btn {
+    display: grid;
+    margin-left: 0;
+  }
+
+  .header-mobile-tools {
+    display: flex;
+  }
+
+  .header-main__inner {
+    height: 62px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .leads-table-wrap {
+    display: none;
+  }
+
+  .lead-cards {
+    display: grid;
   }
 }
 
@@ -106,8 +140,13 @@
 
   .cat-panel ul {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px 8px;
+  }
+
+  .cat-panel li button > span:nth-child(2) {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .cat-panel li button {
@@ -357,6 +396,10 @@
     padding-right: 16px;
   }
 
+  .platform-grid {
+    grid-template-columns: 1fr;
+  }
+
   .section {
     padding-top: 22px;
   }
@@ -368,7 +411,7 @@
   }
 
   .section-head h2 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
 
   .hero {
@@ -377,7 +420,7 @@
 
   .hero-tab {
     padding: 8px 11px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 
   .hero-tab.is-active::after {
@@ -394,24 +437,26 @@
   }
 
   .hero-search__main input {
-    font-size: 12.5px;
+    font-size: 0.7813rem;
   }
 
   .hero-search__submit {
     padding: 8px 19px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 16px;
   }
 
   .cat-panel {
     grid-column: auto;
+    min-width: 0;
   }
 
   .promo {
+    min-width: 0;
     min-height: 245px;
   }
 
@@ -452,7 +497,7 @@
   }
 
   .trend-item__name {
-    font-size: 10.5px;
+    font-size: 0.6875rem;
   }
 
   .product-grid {
@@ -474,7 +519,7 @@
   }
 
   .easy-banner__copy h2 {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 
   .secured-banner {
@@ -487,7 +532,7 @@
   }
 
   .secured-banner__copy h2 {
-    font-size: 18px;
+    font-size: 1.125rem;
     white-space: normal;
   }
 
@@ -500,7 +545,7 @@
   }
 
   .show-feature__main h3 {
-    font-size: 36px;
+    font-size: 2.25rem;
   }
 
   .hot-grid {
@@ -518,15 +563,15 @@
   }
 
   .page-hero__copy h1 {
-    font-size: 30px;
+    font-size: 1.875rem;
   }
 
   .page-hero__copy h1 small {
-    font-size: 13.5px;
+    font-size: 0.8438rem;
   }
 
   .page-hero__copy > p {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .callout {
@@ -606,11 +651,11 @@
   }
 
   .rfq-template__copy h2 {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 
   .rfq-template__pre pre {
-    font-size: 10px;
+    font-size: 0.6875rem;
   }
 
   .next-band {
@@ -618,7 +663,7 @@
   }
 
   .next-band h2 {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 
   .calc-fields {
@@ -630,7 +675,7 @@
   }
 
   .email-preview__body {
-    font-size: 10.2px;
+    font-size: 0.6875rem;
     padding: 14px;
   }
 
@@ -698,7 +743,7 @@
   }
 
   .modal__title {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 
   .modal__body {
@@ -717,7 +762,37 @@
   }
 
   .logo__name {
-    font-size: 21px;
+    font-size: 1.3125rem;
+  }
+
+  .logo__name small {
+    display: none;
+  }
+
+  .header-mobile-tools {
+    gap: 5px;
+  }
+
+  .pref-controls--compact {
+    gap: 3px;
+  }
+
+  .lang-switch--compact button {
+    width: 27px;
+  }
+
+  .font-switch--compact {
+    padding: 2px;
+  }
+
+  .font-switch--compact .font-switch__btn {
+    min-width: 21px;
+    padding: 0 2px;
+  }
+
+  .mobile-menu-btn {
+    width: 36px;
+    height: 36px;
   }
 
   .product-grid {
@@ -745,7 +820,7 @@
   }
 
   .secured-banner__copy li {
-    font-size: 10px;
+    font-size: 0.6875rem;
     white-space: normal;
   }
 
@@ -815,12 +890,34 @@
   }
 
   .show-feature__main h3 {
-    font-size: 31px;
+    font-size: 1.9375rem;
   }
 
   .show-item__thumb {
     width: 82px;
     height: 64px;
+  }
+}
+
+@media (max-width: 380px) {
+  .logo {
+    gap: 7px;
+  }
+
+  .logo__name {
+    font-size: 1.1rem;
+  }
+
+  .header-mobile-tools {
+    gap: 4px;
+  }
+
+  .lang-switch--compact button {
+    width: 25px;
+  }
+
+  .font-switch--compact .font-switch__btn {
+    min-width: 20px;
   }
 }
 
@@ -841,7 +938,7 @@
 
   .hero-tab {
     padding: 8px 6px;
-    font-size: 11.5px;
+    font-size: 0.7188rem;
     gap: 4px;
   }
 
@@ -856,7 +953,7 @@
   }
 
   .hero-search__image {
-    font-size: 11px;
+    font-size: 0.6875rem;
     padding-left: 2px;
   }
 
@@ -865,7 +962,7 @@
   }
 
   .promo h2 {
-    font-size: 23px;
+    font-size: 1.4375rem;
   }
 
   .quick-tile {
@@ -880,7 +977,7 @@
   }
 
   .quick-tile__text strong {
-    font-size: 10.5px;
+    font-size: 0.6875rem;
   }
 
   .trending-grid {
@@ -893,7 +990,7 @@
   }
 
   .trend-item__name {
-    font-size: 10px;
+    font-size: 0.6875rem;
   }
 
   .category-hero {
@@ -912,7 +1009,7 @@
   }
 
   .easy-banner__copy h2 {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
 
   .show-feature__content {
@@ -926,7 +1023,7 @@
   }
 
   .show-feature__main h3 {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 
   .show-item {
@@ -940,7 +1037,7 @@
   }
 
   .show-item__body h3 {
-    font-size: 11.5px;
+    font-size: 0.7188rem;
   }
 
   .closing-cta {
@@ -948,7 +1045,7 @@
   }
 
   .closing-cta h2 {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 
   .closing-cta__actions .btn {
@@ -956,7 +1053,7 @@
   }
 
   .page-hero__copy h1 {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
 
   .hero-stats {
@@ -968,7 +1065,7 @@
   }
 
   .stat-card strong {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
 
   .hero-side-card {
@@ -976,7 +1073,7 @@
   }
 
   .filter-chip {
-    font-size: 10px;
+    font-size: 0.6875rem;
     padding: 6px 8px;
   }
 
@@ -1022,7 +1119,7 @@
   }
 
   .calc-result__head h3 {
-    font-size: 31px;
+    font-size: 1.9375rem;
   }
 
   .calc-kpis > div {
