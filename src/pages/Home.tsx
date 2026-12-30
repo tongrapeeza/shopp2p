@@ -197,6 +197,20 @@ export default function Home() {
     }
   };
 
+  /** Trending tiles are generic sourcing categories — link to a matching catalogue product when one exists. */
+  const trendTarget = (t: { name: string; q?: string }) => {
+    const term = (t.q || t.name).trim().toLowerCase();
+    const hit = products.find((p) => {
+      const en = p.nameEn.toLowerCase();
+      const th = p.nameTh.toLowerCase();
+      return en === term || th === term || (term.length >= 4 && (en.includes(term) || th.includes(term) || term.includes(en)));
+    });
+    if (hit) return `/product/${encodeURIComponent(hit.id)}`;
+    const cat = categories.find((c) => c.nameEn.toLowerCase() === term || c.nameTh.toLowerCase() === term);
+    if (cat) return `/categories?cat=${encodeURIComponent(cat.id)}`;
+    return '/categories';
+  };
+
   const handleEasySubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!easy.product.trim()) {
@@ -463,25 +477,12 @@ export default function Home() {
             </div>
             <div className="trending-grid">
               {trendingProducts.map((t) => (
-                <button
-                  key={t.name}
-                  type="button"
-                  className="trend-item"
-                  onClick={() =>
-                    openRfq({
-                      product: t.name,
-                      note: tx(
-                        `Interested in ${t.name} — please send a quotation and supplier details.`,
-                        `สนใจสินค้าในกลุ่ม ${t.name} — ต้องการใบเสนอราคาและข้อมูลผู้ผลิต`,
-                      ),
-                    })
-                  }
-                >
+                <Link key={t.name} to={trendTarget(t)} className="trend-item">
                   <span className="trend-item__img">
                     <Photo src={t.image} alt={t.name} icon={t.icon} />
                   </span>
                   <span className="trend-item__name">{t.name}</span>
-                </button>
+                </Link>
               ))}
             </div>
           </div>
@@ -515,27 +516,13 @@ export default function Home() {
                 </div>
                 <div className="product-grid">
                   {block.items.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="product-card"
-                      onClick={() =>
-                        openRfq({
-                          product: item.name,
-                          category: 'Other',
-                          note: tx(
-                            `Interested in ${item.name} — please send a quotation, MOQ and verified manufacturer details.`,
-                            `สนใจ ${item.name} — ต้องการใบเสนอราคา MOQ และข้อมูลผู้ผลิตที่ผ่านการตรวจสอบ`,
-                          ),
-                        })
-                      }
-                    >
+                    <Link key={item.id} to={`/product/${encodeURIComponent(item.id)}`} className="product-card">
                       <span className="product-card__img">
-                        <Photo src={item.image} alt={item.name} icon={item.icon} />
+                        <Photo src={item.image} alt={item.name} icon={item.icon} loading="lazy" />
                       </span>
                       <span className="product-card__name">{item.name}</span>
                       <ArrowUpRight size={14} className="product-card__arrow" />
-                    </button>
+                    </Link>
                   ))}
                 </div>
               </article>

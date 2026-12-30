@@ -13,6 +13,7 @@ import BuyerLeads from './pages/BuyerLeads';
 import Suppliers from './pages/Suppliers';
 import TradeDesk from './pages/TradeDesk';
 import Categories from './pages/Categories';
+import ProductDetail from './pages/ProductDetail';
 import AdminPage from './admin/AdminPage';
 import { AdminDataProvider } from './admin/AdminDataContext';
 
@@ -110,6 +111,7 @@ function AppShell() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/categories" element={<Categories />} />
+        <Route path="/product/:id" element={<ProductDetail />} />
         <Route path="/buyer-leads" element={<BuyerLeads />} />
         <Route path="/suppliers" element={<Suppliers />} />
         <Route path="/trade-desk" element={<TradeDesk />} />

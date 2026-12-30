@@ -1,6 +1,13 @@
 /* ============================================================
    Dynamic category additions & announcement bar
    ============================================================ */
+/* Product tiles are now links to the product detail page. */
+a.product-card,
+a.trend-item {
+  color: inherit;
+  text-decoration: none;
+}
+
 .announcement-bar {
   background: linear-gradient(90deg, #0f1f3a 0%, #1c3568 60%, #244c90 100%);
   color: #fff;

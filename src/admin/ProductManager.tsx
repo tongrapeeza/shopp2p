@@ -51,6 +51,11 @@ function blankProduct(categoryId: string, subcategoryId: string): Product {
     featured: false,
     descriptionTh: '',
     descriptionEn: '',
+    moq: '',
+    leadTime: '',
+    origin: '',
+    specsTh: '',
+    specsEn: '',
   };
 }
 
@@ -308,13 +313,38 @@ export default function ProductManager() {
               <small>เว้นว่างไว้เพื่อแสดงไอคอนแทนรูปภาพ</small>
             </label>
             <label className="admin-field admin-form-grid__full">
-              <span>คำอธิบายสั้น (ไทย)</span>
-              <textarea rows={2} value={editing.descriptionTh || ''} onChange={(e) => patch({ descriptionTh: e.target.value })} placeholder="รายละเอียดสินค้า สเปก หรือกลุ่มเป้าหมาย (ไม่บังคับ)" />
+              <span>คำอธิบายสินค้า (ไทย) — แสดงในหน้ารายละเอียดสินค้า</span>
+              <textarea rows={3} value={editing.descriptionTh || ''} onChange={(e) => patch({ descriptionTh: e.target.value })} placeholder="รายละเอียดสินค้า จุดเด่น การใช้งาน หรือกลุ่มเป้าหมาย" />
             </label>
             <label className="admin-field admin-form-grid__full">
-              <span>Short description (English)</span>
-              <textarea rows={2} value={editing.descriptionEn || ''} onChange={(e) => patch({ descriptionEn: e.target.value })} placeholder="Optional short description for the English site" />
+              <span>Product description (English)</span>
+              <textarea rows={3} value={editing.descriptionEn || ''} onChange={(e) => patch({ descriptionEn: e.target.value })} placeholder="Shown on the English product detail page" />
             </label>
+            <div className="admin-form-grid admin-form-grid--3 admin-form-grid__full admin-form-grid--nested">
+              <label className="admin-field">
+                <span>MOQ (ขั้นต่ำในการสั่งซื้อ)</span>
+                <input value={editing.moq || ''} onChange={(e) => patch({ moq: e.target.value })} placeholder="เช่น 1 × 20-ft container" />
+              </label>
+              <label className="admin-field">
+                <span>ระยะเวลาผลิต (Lead time)</span>
+                <input value={editing.leadTime || ''} onChange={(e) => patch({ leadTime: e.target.value })} placeholder="เช่น 25–35 วันหลังยืนยันคำสั่งซื้อ" />
+              </label>
+              <label className="admin-field">
+                <span>แหล่งผลิต (Origin)</span>
+                <input value={editing.origin || ''} onChange={(e) => patch({ origin: e.target.value })} placeholder="เช่น จีน / ไทย / ตุรกี" />
+              </label>
+            </div>
+            <label className="admin-field">
+              <span>ข้อมูลจำเพาะ (ไทย) — หนึ่งบรรทัดต่อหัวข้อ</span>
+              <textarea rows={4} value={editing.specsTh || ''} onChange={(e) => patch({ specsTh: e.target.value })} placeholder={'กำลังไฟ: 7.5 kW\nแรงดันไฟ: 220V / 380V\nรับประกัน: 12 เดือน'} />
+            </label>
+            <label className="admin-field">
+              <span>Specifications (English) — one item per line</span>
+              <textarea rows={4} value={editing.specsEn || ''} onChange={(e) => patch({ specsEn: e.target.value })} placeholder={'Power: 7.5 kW\nVoltage: 220V / 380V\nWarranty: 12 months'} />
+            </label>
+            <p className="admin-help admin-form-grid__full">
+              ช่อง MOQ / Lead time / Origin / ข้อมูลจำเพาะ ไม่บังคับ — หากเว้นว่าง หน้ารายละเอียดสินค้าจะแสดงปุ่มให้ผู้ซื้อส่ง RFQ เพื่อสอบถามผู้ผลิตโดยตรง และไม่แสดงตัวเลขที่ไม่ได้ระบุ
+            </p>
             <label className="admin-switch admin-form-grid__full">
               <input type="checkbox" checked={editing.featured} onChange={(e) => patch({ featured: e.target.checked })} />
               <span><Star size={15} /> สินค้าแนะนำ — แสดงก่อนในบล็อกหมวดหมู่บนหน้าแรก</span>

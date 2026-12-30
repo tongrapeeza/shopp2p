@@ -60,6 +60,11 @@ function normalizeProduct(raw: Partial<Product>, index: number): Product {
     featured: raw.featured === true,
     descriptionTh: String(raw.descriptionTh || ''),
     descriptionEn: String(raw.descriptionEn || ''),
+    moq: String(raw.moq || ''),
+    leadTime: String(raw.leadTime || ''),
+    origin: String(raw.origin || ''),
+    specsTh: String(raw.specsTh || ''),
+    specsEn: String(raw.specsEn || ''),
   };
 }
 

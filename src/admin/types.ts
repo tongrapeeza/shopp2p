@@ -31,6 +31,13 @@ export interface Product {
   featured: boolean;
   descriptionTh?: string;
   descriptionEn?: string;
+  /** Sourcing facts shown on the public product detail page (all optional). */
+  moq?: string;
+  leadTime?: string;
+  origin?: string;
+  /** One specification per line, e.g. "Power: 7.5 kW" or "กำลังไฟ: 7.5 kW". */
+  specsTh?: string;
+  specsEn?: string;
 }
 
 export type LeadPipelineStatus = 'new' | 'contacted' | 'quoted' | 'negotiating' | 'won' | 'lost';

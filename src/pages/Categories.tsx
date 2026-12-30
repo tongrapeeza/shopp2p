@@ -380,16 +380,27 @@ export default function Categories() {
                       <div className="cat-product-grid">
                         {detailProducts.map((p) => (
                           <article key={p.id} className="cat-product-card">
-                            <button type="button" className="cat-product-card__media" onClick={() => openCategoryRfq(selected, p.subcategoryId)} aria-label={`${tx('Request RFQ for', 'ขอใบเสนอราคา')} ${productName(p)}`}>
+                            <Link
+                              to={`/product/${encodeURIComponent(p.id)}`}
+                              className="cat-product-card__media"
+                              aria-label={`${tx('View details for', 'ดูรายละเอียด')} ${productName(p)}`}
+                            >
                               <Photo src={p.image} alt={productName(p)} icon={getIcon(p.icon)} />
                               {p.featured && <span className="cat-product-card__badge"><Sparkles size={12} /> {tx('Featured', 'แนะนำ')}</span>}
-                            </button>
+                            </Link>
                             <div className="cat-product-card__body">
                               <small>{subName(selected, p.subcategoryId)}</small>
-                              <h4>{productName(p)}</h4>
-                              <button type="button" onClick={() => openCategoryRfq(selected, p.subcategoryId)}>
-                                {tx('Request quotation', 'ขอใบเสนอราคา')} <ArrowRight size={14} />
-                              </button>
+                              <h4>
+                                <Link to={`/product/${encodeURIComponent(p.id)}`}>{productName(p)}</Link>
+                              </h4>
+                              <div className="cat-product-card__actions">
+                                <Link to={`/product/${encodeURIComponent(p.id)}`} className="cat-product-card__detail">
+                                  {tx('View details', 'ดูรายละเอียด')} <ArrowRight size={14} />
+                                </Link>
+                                <button type="button" onClick={() => openCategoryRfq(selected, p.subcategoryId)}>
+                                  {tx('Request quotation', 'ขอใบเสนอราคา')}
+                                </button>
+                              </div>
                             </div>
                           </article>
                         ))}
